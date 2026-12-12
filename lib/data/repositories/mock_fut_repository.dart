@@ -181,13 +181,13 @@ class MockFutRepository implements FutRepository {
   ];
 
   @override
-  Future<List<Match>> getUpcomingMatches() => _delay(
+  Stream<List<Match>> watchUpcomingMatches() => Stream.fromFuture(_delay(
         _matches.where((m) => m.status == MatchStatus.upcoming).toList()
           ..sort((a, b) => a.startTime.compareTo(b.startTime)),
-      );
+      ));
 
   @override
-  Future<List<Match>> getLiveAndRecentMatches() {
+  Stream<List<Match>> watchLiveAndRecentMatches() {
     final weekAgo = _now.subtract(const Duration(days: 7));
     final result = _matches
         .where((m) =>
@@ -195,19 +195,19 @@ class MockFutRepository implements FutRepository {
             (m.status == MatchStatus.finished && m.startTime.isAfter(weekAgo)))
         .toList()
       ..sort((a, b) => b.startTime.compareTo(a.startTime));
-    return _delay(result);
+    return Stream.fromFuture(_delay(result));
   }
 
   @override
-  Future<List<Match>> getMatchHistory() => _delay(
+  Stream<List<Match>> watchMatchHistory() => Stream.fromFuture(_delay(
         _matches.where((m) => m.status == MatchStatus.finished).toList()
           ..sort((a, b) => b.startTime.compareTo(a.startTime)),
-      );
+      ));
 
   @override
-  Future<List<Person>> getRoster() => _delay(_roster);
+  Stream<List<Person>> watchRoster() => Stream.fromFuture(_delay(_roster));
 
   @override
-  Future<Person?> getPerson(String id) =>
-      _delay(_roster.where((p) => p.id == id).firstOrNull);
+  Stream<Person?> watchPerson(String id) =>
+      Stream.fromFuture(_delay(_roster.where((p) => p.id == id).firstOrNull));
 }

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../date_format.dart';
 
-/// Bir FutureProvider'dan gelen listeyi gösterir ve
+/// Bir StreamProvider'dan gelen listeyi gösterir ve
 /// yükleniyor / hata / boş durumlarını tek yerde ele alır.
 /// Aşağı çekince (pull-to-refresh) veriyi yeniler.
 ///
@@ -19,7 +19,7 @@ class AsyncListView<T> extends ConsumerWidget {
     this.filter,
   });
 
-  final FutureProvider<List<T>> provider;
+  final StreamProvider<List<T>> provider;
   final List<Widget> Function(BuildContext context, List<T> items) builder;
   final String emptyText;
 

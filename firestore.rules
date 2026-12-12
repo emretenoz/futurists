@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// Uygulama yalnızca OKUR. Yazma işini sadece Cloud Function yapar;
+// o da Admin SDK kullandığı için bu kurallara takılmaz.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /matches/{matchId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /people/{personId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /meta/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // Diğer her şey kapalı.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

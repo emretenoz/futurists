@@ -4,20 +4,24 @@ import '../models/person.dart';
 /// Uygulamanın veriye eriştiği tek kapı.
 ///
 /// Ekranlar bu arayüzü kullanır, verinin nereden geldiğini bilmez.
-/// Aşama 1'de [MockFutRepository], Aşama 3'te Firestore'dan okuyan
-/// bir sınıf bu arayüzü uygulayacak; ekranlarda değişiklik gerekmeyecek.
+/// İki uygulaması var: [MockFutRepository] (sahte veri) ve
+/// [FirestoreFutRepository] (gerçek veri). Hangisinin kullanılacağına
+/// `data/providers.dart` karar verir.
+///
+/// Metotlar Stream döndürür: Firestore'da veri değişince (ör. canlı skor)
+/// ekran kendiliğinden güncellenir.
 abstract class FutRepository {
   /// Henüz başlamamış maçlar, en yakın önce.
-  Future<List<Match>> getUpcomingMatches();
+  Stream<List<Match>> watchUpcomingMatches();
 
-  /// Devam eden maçlar + son bitenler (en yeni önce).
-  Future<List<Match>> getLiveAndRecentMatches();
+  /// Devam eden maçlar + son 7 günde bitenler (en yeni önce).
+  Stream<List<Match>> watchLiveAndRecentMatches();
 
   /// Bitmiş tüm maçlar, en yeni önce.
-  Future<List<Match>> getMatchHistory();
+  Stream<List<Match>> watchMatchHistory();
 
   /// Oyuncular, koç(lar) ve talent'lar.
-  Future<List<Person>> getRoster();
+  Stream<List<Person>> watchRoster();
 
-  Future<Person?> getPerson(String id);
+  Stream<Person?> watchPerson(String id);
 }
