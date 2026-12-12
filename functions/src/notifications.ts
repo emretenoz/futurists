@@ -6,7 +6,7 @@
  * (lib/features/settings/notifications.dart): "<tür>-<oyun>",
  * ör. "mac-oncesi-valorant".
  */
-import { squadLabel } from './squads';
+import { squadFutName, squadLabel } from './squads';
 
 export const TOPICS = {
   pre: 'mac-oncesi',
@@ -48,7 +48,8 @@ export function dueNotifications(matches: OpenMatch[], now: Date): DueNotificati
     if (m.status === 'finished') continue;
     const minutesToStart = (m.startTime.getTime() - now.getTime()) / 60000;
     const label = squadLabel(m.game);
-    const what = m.battleRoyale ? `FUT ${label} · ${m.tournament}` : `FUT – ${m.opponent} · ${m.tournament}`;
+    const fut = squadFutName(m.game);
+    const what = m.battleRoyale ? `${fut} ${label} · ${m.tournament}` : `${fut} – ${m.opponent} · ${m.tournament}`;
 
     // Başlama saati geldi (ya da Liquipedia "canlı" diyor).
     if (!m.notifiedStart && minutesToStart <= 0 && minutesToStart >= -START_GRACE_MIN) {

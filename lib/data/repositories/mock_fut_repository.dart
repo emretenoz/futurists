@@ -114,6 +114,15 @@ class MockFutRepository implements FutRepository {
           _map(Game.brawlStars, 2, 0, 1),
         ]),
 
+    // --- Brawl Stars: FUT Freezone ---
+    Match(id: 'fz1', game: Game.brawlStarsFreezone, opponent: 'Örnek Takım Z', tournament: 'Örnek Brawl Kupası 2027',
+        startTime: _in(32), status: MatchStatus.upcoming),
+    Match(id: 'fz2', game: Game.brawlStarsFreezone, opponent: 'Örnek Takım Y', tournament: 'Örnek Brawl Kupası 2027',
+        startTime: _in(-75), status: MatchStatus.finished, maps: [
+          _map(Game.brawlStarsFreezone, 0, 1, 0),
+          _map(Game.brawlStarsFreezone, 1, 1, 0),
+        ]),
+
     // --- EA FC (bire bir) ---
     Match(id: 'fc1', game: Game.eaFc, opponent: 'ÖrnekOyuncu9', tournament: 'Örnek FC Ligi 2027',
         startTime: _in(5), status: MatchStatus.upcoming, bestOf: 2),
@@ -147,6 +156,7 @@ class MockFutRepository implements FutRepository {
     Game.rocketLeague: ['Oyuncu', 'Oyuncu', 'Oyuncu'],
     Game.fortnite: ['Oyuncu', 'Oyuncu', 'Oyuncu'],
     Game.brawlStars: ['Oyuncu', 'Oyuncu', 'Oyuncu'],
+    Game.brawlStarsFreezone: ['Oyuncu', 'Oyuncu', 'Oyuncu'],
     Game.pubgMobile: ['Kaptan', 'Hücum', 'Keskin Nişancı', 'Destek'],
     Game.eaFc: ['Oyuncu', 'Oyuncu'],
   };
@@ -154,7 +164,7 @@ class MockFutRepository implements FutRepository {
   /// Sahte takma adlar için oyun kısaltması (VAL-Oyuncu1 gibi).
   static const _prefix = {
     Game.valorant: 'VAL', Game.cs2: 'CS', Game.mlbbMen: 'ML', Game.mlbbWomen: 'MLK',
-    Game.rocketLeague: 'RL', Game.fortnite: 'FN', Game.brawlStars: 'BS', Game.pubgMobile: 'PM', Game.eaFc: 'FC',
+    Game.rocketLeague: 'RL', Game.fortnite: 'FN', Game.brawlStars: 'BS', Game.brawlStarsFreezone: 'FZ', Game.pubgMobile: 'PM', Game.eaFc: 'FC',
   };
 
   static final List<Person> _roster = [

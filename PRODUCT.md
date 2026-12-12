@@ -7,7 +7,7 @@
 android
 
 ## Users
-FUT Esports taraftarları; kulübün kadroları: Valorant, CS2, MLBB (erkek ve kadın), Rocket League, Fortnite, Brawl Stars, PUBG Mobile, EA FC. Çoğu kullanıcı bir iki oyunu takip eder; üstteki oyun şeridiyle kendi oyununa süzer. Telefonu elinde, iki ana anda açar: bir sonraki maçın ne zaman olduğunu öğrenmek ve maç sırasında / sonrasında skoru görmek. Kullanıcı bu iki anı eşit önemde sayıyor.
+FUT Esports taraftarları; kulübün kadroları: Valorant, CS2, MLBB (erkek ve kadın), Rocket League, Fortnite, Brawl Stars (FUT Esports ve FUT Freezone), PUBG Mobile, EA FC. Çoğu kullanıcı bir iki oyunu takip eder; üstteki oyun şeridiyle kendi oyununa süzer. Telefonu elinde, iki ana anda açar: bir sonraki maçın ne zaman olduğunu öğrenmek ve maç sırasında / sonrasında skoru görmek. Kullanıcı bu iki anı eşit önemde sayıyor.
 
 ## Product Purpose
 FUT Esports için gayriresmi fan uygulaması: maç takvimi (Türkiye saati), canlı/son skorlar (harita bazında), maç geçmişi (turnuva/yıl filtresi), maç öncesi/başlangıç bildirimleri, kadro ve talent profilleri.

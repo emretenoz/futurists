@@ -1,6 +1,6 @@
 # FUT Fan
 
-FUT Esports'un tüm kadroları (Valorant, CS2, MLBB, Rocket League, Fortnite, Brawl Stars, PUBG Mobile, EA FC) için **gayriresmi, ücretsiz ve açık kaynak** bir fan uygulaması.
+FUT Esports'un tüm kadroları (Valorant, CS2, MLBB, Rocket League, Fortnite, Brawl Stars (FUT Esports ve FUT Freezone), PUBG Mobile, EA FC) için **gayriresmi, ücretsiz ve açık kaynak** bir fan uygulaması.
 Maç takvimi (Türkiye saatiyle), canlı ve son skorlar (harita bazında), maç geçmişi, kadro ve talent profilleri.
 
 > *An unofficial, free and open-source fan app for the Turkish esports club FUT Esports. Not affiliated with FUT Esports. Match data from Liquipedia, licensed under CC-BY-SA 3.0.*

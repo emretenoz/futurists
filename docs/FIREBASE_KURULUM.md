@@ -51,7 +51,7 @@ firebase deploy --only firestore
 3. **Belgeyle karşılaştır:** LPDB panelindeki API belgesini aç ve `functions/src/liquipedia.ts` içinde **DOĞRULANMADI** yazan yerleri (adres, parametreler, yetkilendirme başlığı, koşul sözdizimi) kontrol et. Farklıysa bana belgeyi göster, düzelteyim.
 4. **Kadroları kontrol et:** `functions/src/squads.ts` içinde her kadronun Liquipedia wiki adı, takım adı ve takım sayfası var. Liquipedia'da her oyunun FUT sayfasını açıp karşılaştır. Özellikle şunlar belirsiz:
    - EA FC wiki'sinin adı (`fifa` mı, başka mı),
-   - Kadın MLBB takımının Liquipedia'daki adı ve sayfası,
+   - Kadın MLBB takımının ve Brawl Stars'taki FUT Freezone'un Liquipedia'daki adı ve sayfası,
    - Fortnite / PUBG Mobile: sonuçlar `placement` tablosundan alınıyor; **yaklaşan** battle royale turnuvaları bu tabloda yok. Takvim'de görünmeleri için LPDB belgesinde uygun kaynağı birlikte buluruz.
 
 ## 7. Fonksiyonu yükle

@@ -52,6 +52,12 @@ test('battle royale: oyunun konusuna, turnuva adıyla', () => {
   assert.equal(n.body, 'FUT Fortnite · Örnek Kupa');
 });
 
+test('Freezone kadrosu: kendi konusu ve "FUT Freezone" adı', () => {
+  const [n] = dueNotifications([match({ game: 'brawl-stars-freezone', startTime: at(10) })], NOW);
+  assert.equal(n.topic, 'mac-oncesi-brawl-stars-freezone');
+  assert.equal(n.body, 'FUT Freezone – Örnek Takım A · Örnek Lig');
+});
+
 test('30 dk\'dan eski başlangıç ve bitmiş maç için bildirim yok', () => {
   assert.equal(dueNotifications([match({ startTime: at(-45), status: 'live' })], NOW).length, 0);
   assert.equal(dueNotifications([match({ startTime: at(-3), status: 'finished' })], NOW).length, 0);

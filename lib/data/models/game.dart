@@ -1,4 +1,5 @@
-/// FUT'un kadro çıkardığı oyunlar. MLBB'de erkek ve kadın takımı ayrı.
+/// FUT'un kadroları. MLBB'de erkek ve kadın takımı, Brawl Stars'ta
+/// FUT Esports ve FUT Freezone ayrı kadrolar.
 ///
 /// [id] Firestore'da `game` alanına ve bildirim konularına yazılır;
 /// backend'deki functions/src/squads.ts ile AYNI olmalı.
@@ -10,10 +11,13 @@ enum Game {
   rocketLeague('rocket-league', 'Rocket League', 'ROCKET LEAGUE'),
   fortnite('fortnite', 'Fortnite', 'FORTNITE', battleRoyale: true),
   brawlStars('brawl-stars', 'Brawl Stars', 'BRAWL STARS', perGameScore: false),
+  brawlStarsFreezone('brawl-stars-freezone', 'Brawl Stars (FUT Freezone)', 'BS FREEZONE',
+      perGameScore: false, futName: 'FUT Freezone'),
   pubgMobile('pubg-mobile', 'PUBG Mobile', 'PUBG MOBILE', battleRoyale: true),
   eaFc('ea-fc', 'EA FC', 'EA FC');
 
-  const Game(this.id, this.label, this.tag, {this.battleRoyale = false, this.perGameScore = true});
+  const Game(this.id, this.label, this.tag,
+      {this.battleRoyale = false, this.perGameScore = true, this.futName = 'FUT'});
 
   final String id;
 
@@ -30,8 +34,8 @@ enum Game {
   /// kazanıldı/kaybedildi gösterilir.
   final bool perGameScore;
 
-  /// Harita/oyun için birim adı: Valorant ve CS2'de "harita".
-  bool get hasMaps => this == valorant || this == cs2;
+  /// Maç ekranında FUT tarafının adı ("FUT", Freezone için "FUT Freezone").
+  final String futName;
 
   static Game? fromId(String? id) {
     for (final g in values) {

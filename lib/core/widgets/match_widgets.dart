@@ -56,7 +56,7 @@ class HeadlineMatchPanel extends StatelessWidget {
   }
 
   List<Widget> _upcomingBody() => [
-        Text(match.isBattleRoyale ? trUpper(match.tournament) : trUpper('FUT  –  ${match.opponent}'),
+        Text(match.isBattleRoyale ? trUpper(match.tournament) : trUpper('${match.game.futName}  –  ${match.opponent}'),
             style: condensedCaps(24, color: Colors.white)),
         const SizedBox(height: 8),
         // İmza öğe: forma numarası gibi basılmış başlama saati.
@@ -123,7 +123,7 @@ class HeadlineMatchPanel extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text('FUT', style: name)),
+          Expanded(child: Text(trUpper(match.game.futName), style: name)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(trUpper(match.opponent), style: name, textAlign: TextAlign.end, maxLines: 2),

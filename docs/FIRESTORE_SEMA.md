@@ -8,7 +8,7 @@ Tüm zamanlar **UTC** `Timestamp` olarak saklanır; uygulama Türkiye saatine (U
 
 | Alan | Tür | Açıklama |
 |---|---|---|
-| `game` | string | Kadro: `valorant`, `cs2`, `mlbb`, `mlbb-kadin`, `rocket-league`, `fortnite`, `brawl-stars`, `pubg-mobile`, `ea-fc` (bkz. `functions/src/squads.ts`, `lib/data/models/game.dart`) |
+| `game` | string | Kadro: `valorant`, `cs2`, `mlbb`, `mlbb-kadin`, `rocket-league`, `fortnite`, `brawl-stars`, `brawl-stars-freezone`, `pubg-mobile`, `ea-fc` (bkz. `functions/src/squads.ts`, `lib/data/models/game.dart`) |
 | `opponent` | string | Rakip takımın / oyuncunun adı (battle royale'de boş) |
 | `tournament` | string | Turnuva adı |
 | `startTime` | timestamp | Başlama zamanı (UTC) |

@@ -18,6 +18,8 @@ export interface Squad {
   wiki: string;
   teamName: string;
   teamPage: string;
+  /** Bildirimde FUT tarafının adı (varsayılan "FUT"). */
+  futName?: string;
   /** Fortnite / PUBG Mobile: rakip yok, turnuva sıralaması var. */
   battleRoyale?: boolean;
 }
@@ -44,6 +46,14 @@ export const SQUADS: Squad[] = [
   },
   { game: 'brawl-stars', label: 'Brawl Stars', wiki: 'brawlstars', teamName: 'FUT Esports', teamPage: 'FUT_Esports' },
   {
+    game: 'brawl-stars-freezone',
+    label: 'Brawl Stars (FUT Freezone)',
+    wiki: 'brawlstars',
+    teamName: 'FUT Freezone',
+    teamPage: 'FUT_Freezone',
+    futName: 'FUT Freezone',
+  },
+  {
     game: 'pubg-mobile',
     label: 'PUBG Mobile',
     wiki: 'pubgmobile',
@@ -55,3 +65,4 @@ export const SQUADS: Squad[] = [
 ];
 
 export const squadLabel = (game: string): string => SQUADS.find((s) => s.game === game)?.label ?? game;
+export const squadFutName = (game: string): string => SQUADS.find((s) => s.game === game)?.futName ?? 'FUT';

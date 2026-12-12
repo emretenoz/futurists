@@ -44,7 +44,7 @@ export const syncLiquipedia = onSchedule(
     timeZone: 'Europe/Istanbul',
     secrets: [LIQUIPEDIA_API_KEY],
     retryCount: 0, // Başarısız çalışmayı hemen tekrarlama; 5 dk sonra zaten yeniden çalışır.
-    timeoutSeconds: 300, // 9 kadro × 2 sn aralıklı istekler
+    timeoutSeconds: 300, // 10 kadro × 2 sn aralıklı istekler
   },
   async () => {
     const db = getFirestore();
