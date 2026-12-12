@@ -1,0 +1,61 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:futuristapp/features/settings/notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Test için sahte bildirim servisi: izni verip vermeyeceğimizi seçeriz,
+/// hangi konulara abone olunduğunu kaydeder.
+class FakeService implements NotificationService {
+  FakeService({required this.grant});
+  final bool grant;
+  final topics = <String>{};
+
+  @override
+  Future<bool> requestPermission() async => grant;
+
+  @override
+  Future<void> setSubscribed(String topic, bool subscribed) async =>
+      subscribed ? topics.add(topic) : topics.remove(topic);
+}
+
+Future<(ProviderContainer, FakeService, SharedPreferences)> setup({required bool grant}) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final service = FakeService(grant: grant);
+  final c = ProviderContainer(overrides: [
+    sharedPreferencesProvider.overrideWithValue(prefs),
+    notificationServiceProvider.overrideWithValue(service),
+  ]);
+  addTearDown(c.dispose);
+  return (c, service, prefs);
+}
+
+void main() {
+  test('varsayılan: iki bildirim de kapalı', () async {
+    final (c, _, _) = await setup(grant: true);
+    final p = c.read(notificationPrefsProvider);
+    expect(p.beforeMatch, isFalse);
+    expect(p.matchStart, isFalse);
+  });
+
+  test('açınca konuya abone olur ve tercihi kaydeder', () async {
+    final (c, service, prefs) = await setup(grant: true);
+    final ok = await c.read(notificationPrefsProvider.notifier).setBeforeMatch(true);
+    expect(ok, isTrue);
+    expect(c.read(notificationPrefsProvider).beforeMatch, isTrue);
+    expect(service.topics, {NotificationTopics.beforeMatch});
+    expect(prefs.getBool('notif_before_match'), isTrue);
+
+    await c.read(notificationPrefsProvider.notifier).setBeforeMatch(false);
+    expect(service.topics, isEmpty);
+  });
+
+  test('izin reddedilirse kapalı kalır, abone olmaz', () async {
+    final (c, service, prefs) = await setup(grant: false);
+    final ok = await c.read(notificationPrefsProvider.notifier).setMatchStart(true);
+    expect(ok, isFalse);
+    expect(c.read(notificationPrefsProvider).matchStart, isFalse);
+    expect(service.topics, isEmpty);
+    expect(prefs.getBool('notif_match_start'), isNull);
+  });
+}

@@ -7,9 +7,12 @@
  * - Kadro: günde bir çekilir.
  * Bu, Liquipedia'nın "sonuçları önbelleğe al, aynı veriyi tekrar isteme"
  * kuralına uymak için.
+ *
+ * Her çalışmanın sonunda zamanı gelen maç bildirimleri (FCM) gönderilir.
  */
 import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { getMessaging } from 'firebase-admin/messaging';
 import { logger } from 'firebase-functions';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { setGlobalOptions } from 'firebase-functions/v2';
@@ -17,6 +20,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { LpdbClient } from './liquipedia';
 import { isMatchWindow, mapMatch, mapSquad } from './mapping';
+import { dueNotifications, OpenMatch } from './notifications';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 1 });
@@ -70,11 +74,6 @@ export const syncLiquipedia = onSchedule(
       attribution: "Veri: Liquipedia (liquipedia.net), CC-BY-SA 3.0",
     };
 
-    if (!fetchMatches && !fetchSquad) {
-      await metaRef.set(update, { merge: true });
-      return;
-    }
-
     const client = new LpdbClient({ apiKey: LIQUIPEDIA_API_KEY.value(), userAgent: USER_AGENT.value() });
 
     try {
@@ -120,13 +119,50 @@ export const syncLiquipedia = onSchedule(
         update.lastSquadFetchAt = Timestamp.fromDate(now);
         logger.info(`Kadro güncellendi: ${people.length} kişi`);
       }
-      update.lastError = null;
+      if (fetchMatches || fetchSquad) update.lastError = null;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       logger.error('Senkronizasyon hatası', { message });
       update.lastError = message;
     }
 
+    // Bildirimler: Liquipedia'ya gidilmese bile her çalışmada kontrol edilir.
+    try {
+      await sendDueNotifications(now);
+    } catch (err) {
+      logger.error('Bildirim hatası', { message: err instanceof Error ? err.message : String(err) });
+    }
+
     await metaRef.set(update, { merge: true });
   },
 );
+
+/**
+ * Zamanı gelen maç bildirimlerini FCM konularına gönderir ve maç belgesine
+ * "gönderildi" işareti koyar. Gönderim başarısız olursa işaret konmaz,
+ * 5 dk sonraki çalışmada tekrar denenir.
+ */
+async function sendDueNotifications(now: Date): Promise<void> {
+  const db = getFirestore();
+  const snap = await db.collection('matches').where('status', 'in', ['upcoming', 'live']).get();
+  const open: OpenMatch[] = snap.docs.map((d) => ({
+    id: d.id,
+    opponent: d.get('opponent') ?? 'TBD',
+    tournament: d.get('tournament') ?? '',
+    startTime: (d.get('startTime') as Timestamp).toDate(),
+    status: d.get('status'),
+    notifiedPre: d.get('notifiedPre') === true,
+    notifiedStart: d.get('notifiedStart') === true,
+  }));
+
+  for (const n of dueNotifications(open, now)) {
+    await getMessaging().send({
+      topic: n.topic,
+      notification: { title: n.title, body: n.body },
+      android: { priority: 'high' },
+      data: { matchId: n.matchId, kind: n.kind },
+    });
+    await db.collection('matches').doc(n.matchId).set(n.markFields, { merge: true });
+    logger.info(`Bildirim gönderildi: ${n.kind} ${n.matchId}`);
+  }
+}

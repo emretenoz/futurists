@@ -1,34 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../core/widgets/match_widgets.dart';
-
-/// Bildirim tercihleri. Şimdilik sadece bellekte tutuluyor (uygulama
-/// kapanınca sıfırlanır); Aşama 4'te kalıcı hale gelip FCM'e bağlanacak.
-class NotificationPrefs {
-  const NotificationPrefs({this.beforeMatch = true, this.matchStart = true});
-
-  final bool beforeMatch; // maçtan 15 dk önce
-  final bool matchStart; // maç başladığında
-
-  NotificationPrefs copyWith({bool? beforeMatch, bool? matchStart}) => NotificationPrefs(
-        beforeMatch: beforeMatch ?? this.beforeMatch,
-        matchStart: matchStart ?? this.matchStart,
-      );
-}
-
-/// Notifier: değiştirilebilen durum + onu değiştiren metotlar.
-class NotificationPrefsNotifier extends Notifier<NotificationPrefs> {
-  @override
-  NotificationPrefs build() => const NotificationPrefs();
-
-  void setBeforeMatch(bool v) => state = state.copyWith(beforeMatch: v);
-  void setMatchStart(bool v) => state = state.copyWith(matchStart: v);
-}
-
-final notificationPrefsProvider =
-    NotifierProvider<NotificationPrefsNotifier, NotificationPrefs>(NotificationPrefsNotifier.new);
+import 'notifications.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -38,6 +14,17 @@ class SettingsScreen extends ConsumerWidget {
     final prefs = ref.watch(notificationPrefsProvider);
     final notifier = ref.read(notificationPrefsProvider.notifier);
 
+    /// Anahtar değişince: izin reddedilirse kullanıcıya nedenini söyle.
+    Future<void> toggle(Future<bool> Function(bool) setter, bool value) async {
+      final ok = await setter(value);
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Bildirim izni verilmedi. Telefon Ayarları → Uygulamalar → FUT Fan → '
+              'Bildirimler bölümünden açabilirsin.'),
+        ));
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('AYARLAR')),
       body: ListView(
@@ -45,15 +32,24 @@ class SettingsScreen extends ConsumerWidget {
           const SectionHeader('Bildirimler'),
           SwitchListTile(
             title: const Text('Maçtan önce hatırlat'),
-            subtitle: const Text('Maç başlamadan 15 dakika önce'),
+            subtitle: const Text('Maç başlamadan yaklaşık 15 dakika önce'),
             value: prefs.beforeMatch,
-            onChanged: notifier.setBeforeMatch,
+            onChanged: (v) => toggle(notifier.setBeforeMatch, v),
           ),
           SwitchListTile(
             title: const Text('Maç başladığında'),
             value: prefs.matchStart,
-            onChanged: notifier.setMatchStart,
+            onChanged: (v) => toggle(notifier.setMatchStart, v),
           ),
+          if (!kUseFirebase)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Text(
+                'Önizleme: bildirimler sunucu kurulunca gelmeye başlayacak. '
+                'Tercihin şimdiden kaydediliyor.',
+                style: archivo(size: 12, color: AppColors.chalkDim),
+              ),
+            ),
           const SectionHeader('Hakkında'),
           ListTile(
             leading: const Icon(Icons.info_outline, color: AppColors.red),
