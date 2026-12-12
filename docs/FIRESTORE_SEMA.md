@@ -38,9 +38,31 @@ Tüm zamanlar **UTC** `Timestamp` olarak saklanır; uygulama Türkiye saatine (U
 | `bio` | string? | Kısa açıklama |
 | `socials` | array\<map\> | `{ platform, url }` |
 | `order` | number | Listede sıralama |
-| `source` | string | `liquipedia` ya da `manual` |
+| `source` | string | `liquipedia`, `talents-file` ya da `manual` |
 
-**Talent'lar** Liquipedia kadro verisinde olmayabilir. Onları Firebase konsolundan elle ekle ve `source: "manual"` yaz; fonksiyon `manual` belgelere dokunmaz.
+### Talent ekleme
+Talent'lar Liquipedia kadro verisinde yok. **`functions/src/talents.json`** dosyasına yaz, sonra fonksiyonu yükle:
+
+```json
+[
+  {
+    "nickname": "ÖrnekYayıncı",
+    "realName": "Ad Soyad",
+    "position": "Yayıncı",
+    "bio": "Kısa açıklama (isteğe bağlı)",
+    "socials": [
+      { "platform": "Twitch", "url": "https://twitch.tv/..." },
+      { "platform": "X", "url": "https://x.com/..." }
+    ]
+  }
+]
+```
+```powershell
+firebase.cmd deploy --only functions
+```
+Fonksiyon bir dakika içinde dosyanın değiştiğini görür ve Firestore'u günceller (`source: "talents-file"`); dosyadan sildiğin kişiyi uygulamadan da kaldırır. Sadece `nickname` zorunlu; sosyal bağlantılar `https://` ile başlamalı. Hatalı kayıtlar atlanır, sebebi fonksiyon kayıtlarında yazar.
+
+İstersen konsoldan elle de ekleyebilirsin (`source: "manual"`); fonksiyon o belgelere dokunmaz.
 
 ## `meta/sync`
 Fonksiyonun durumu: `lastRunAt`, `lastMatchFetchAt` (oyun → zaman haritası), `lastSquadFetchAt`, `lastError`, `attribution` (CC-BY-SA kaynak metni).

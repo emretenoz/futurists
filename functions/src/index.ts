@@ -24,6 +24,8 @@ import { LpdbClient } from './liquipedia';
 import { isMatchWindow, mapMatch, mapPlacement, mapSquad, MatchDoc } from './mapping';
 import { dueNotifications, OpenMatch } from './notifications';
 import { Squad, SQUADS } from './squads';
+import talentsFile from './talents.json';
+import { mapTalents, talentsHash } from './talents';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 1 });
@@ -122,6 +124,17 @@ export const syncLiquipedia = onSchedule(
       if (errors.length > 0) logger.error('Senkronizasyon hataları', { errors });
     }
 
+    // Talent'lar: talents.json değiştiyse (yeni deploy) Firestore'u güncelle.
+    const hash = talentsHash(talentsFile);
+    if (meta.talentsHash !== hash) {
+      try {
+        await syncTalents(db);
+        update.talentsHash = hash;
+      } catch (err) {
+        logger.error('Talent güncelleme hatası', { message: errMessage(err) });
+      }
+    }
+
     // Bildirimler: Liquipedia'ya gidilmese bile her çalışmada kontrol edilir.
     try {
       await sendDueNotifications(now);
@@ -174,6 +187,21 @@ async function syncMatches(db: Firestore, client: LpdbClient, squad: Squad, now:
     await batch.commit();
   }
   return docs.length;
+}
+
+/** talents.json'daki kişileri yazar; dosyadan çıkarılanları siler. */
+async function syncTalents(db: Firestore): Promise<void> {
+  const { docs, problems } = mapTalents(talentsFile);
+  for (const p of problems) logger.warn(`talents.json: ${p}`);
+  const batch = db.batch();
+  const existing = await db.collection('people').where('source', '==', 'talents-file').get();
+  const keep = new Set(docs.map((d) => d.id));
+  for (const doc of existing.docs) if (!keep.has(doc.id)) batch.delete(doc.ref);
+  for (const { id, ...rest } of docs) {
+    batch.set(db.collection('people').doc(id), { ...rest, source: 'talents-file' });
+  }
+  await batch.commit();
+  logger.info(`Talent'lar güncellendi: ${docs.length}`);
 }
 
 /** Bir kadronun aktif oyuncu/koçlarını yazar, ayrılanları siler. */
