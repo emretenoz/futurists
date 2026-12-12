@@ -49,9 +49,9 @@ flutter build apk --release --dart-define=USE_FIREBASE=true
 
 ## Kontrol listesi
 - [ ] Firebase kuruldu, gerçek veri geliyor (docs/FIREBASE_KURULUM.md)
-- [ ] Bildirimler gerçek cihazda denendi
+- [x] Bildirimler gerçek cihazda denendi
 - [ ] Keystore oluşturuldu ve yedeklendi
 - [ ] key.properties dolduruldu (commit edilmedi)
 - [ ] versionCode artırıldı
-- [ ] GitHub Pages açıldı, gizlilik politikası adresi açılıyor
+- [x] GitHub Pages açıldı, gizlilik politikası adresi açılıyor
 - [ ] Mağaza açıklamasında "gayriresmi" ve Liquipedia kaynak notu var
