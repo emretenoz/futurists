@@ -46,3 +46,39 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# --- Gizli bilgiler ve anahtarlar (repo public) ---
+# Ortam dosyaları (örnek dosyalar hariç)
+.env
+.env.*
+!.env.example
+!**/.env.example
+# Anahtar ve sertifika dosyaları
+*.pem
+*.p12
+*.p8
+*.key
+*.keystore
+*.jks
+key.properties
+# Firebase servis hesabı (Admin SDK) JSON'ları — ASLA commit etme
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+# Firebase yerel dosyaları
+.firebase/
+firebase-debug*.log
+firestore-debug*.log
+# Firebase istemci ayarları: gizli değil ama her geliştirici kendi
+# projesini bağlasın diye repoda tutulmuyor (bkz. docs/FIREBASE_KURULUM.md)
+google-services.json
+GoogleService-Info.plist
+
+# --- Araç/IDE ---
+.vscode/
+*.code-workspace
+# Impeccable tasarım aracının geçici klasörleri
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/config.local.json
