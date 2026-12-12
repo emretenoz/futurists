@@ -65,6 +65,13 @@ class FirestoreFutRepository implements FutRepository {
       .snapshots()
       .map((d) => d.exists ? _toPerson(d.id, d.data()!) : null);
 
+  @override
+  Stream<Match?> watchMatch(String id) => _db
+      .collection('matches')
+      .doc(id)
+      .snapshots()
+      .map((d) => d.exists ? _toMatch(d.id, d.data()!) : null);
+
   // --- Belge → model dönüşümleri ---
 
   List<Match> _toMatches(QuerySnapshot<Map<String, dynamic>> snap) =>

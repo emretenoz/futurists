@@ -242,6 +242,10 @@ class MockFutRepository implements FutRepository {
       Stream.fromFuture(_delay(_roster.where((p) => p.game == null || _of(game, p.game)).toList()));
 
   @override
+  Stream<Match?> watchMatch(String id) =>
+      Stream.fromFuture(_delay(_matches.where((m) => m.id == id).firstOrNull));
+
+  @override
   Stream<Person?> watchPerson(String id) =>
       Stream.fromFuture(_delay(_roster.where((p) => p.id == id).firstOrNull));
 }

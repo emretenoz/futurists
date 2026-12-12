@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/history/history_screen.dart';
+import '../features/match/match_detail_screen.dart';
 import '../features/roster/person_profile_screen.dart';
 import '../features/roster/roster_screen.dart';
 import '../features/schedule/schedule_screen.dart';
@@ -17,6 +18,11 @@ import 'app_shell.dart';
 final appRouter = GoRouter(
   initialLocation: '/takvim',
   routes: [
+    // Maç detayı alt menünün üstünde tam ekran açılır (sekmelerden ve bildirimden).
+    GoRoute(
+      path: '/mac/:id',
+      builder: (_, state) => MatchDetailScreen(id: state.pathParameters['id']!),
+    ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
       branches: [

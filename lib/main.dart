@@ -29,10 +29,20 @@ Future<void> main() async {
     FirebaseMessaging.onMessage.listen((message) {
       final n = message.notification;
       if (n == null) return;
-      scaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text([n.title, n.body].whereType<String>().join(' · '))),
-      );
+      final matchId = message.data['matchId'] as String?;
+      scaffoldMessengerKey.currentState?.showSnackBar(SnackBar(
+        content: Text([n.title, n.body].whereType<String>().join(' · ')),
+        action: matchId == null ? null : SnackBarAction(label: 'AÇ', onPressed: () => _openMatch(matchId)),
+      ));
     });
+    // Bildirime dokununca ilgili maçın detayını aç:
+    // uygulama arka plandayken...
+    FirebaseMessaging.onMessageOpenedApp.listen((m) => _openMatch(m.data['matchId'] as String?));
+    // ...ya da tamamen kapalıyken bildirimle açıldıysa.
+    final initial = await FirebaseMessaging.instance.getInitialMessage();
+    if (initial != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openMatch(initial.data['matchId'] as String?));
+    }
   }
 
   // ProviderScope: Riverpod sağlayıcılarının yaşadığı kök. Uygulamayı sarmalı.
@@ -40,6 +50,10 @@ Future<void> main() async {
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
     child: const FutFanApp(),
   ));
+}
+
+void _openMatch(String? matchId) {
+  if (matchId != null && matchId.isNotEmpty) appRouter.push('/mac/$matchId');
 }
 
 class FutFanApp extends StatelessWidget {

@@ -38,6 +38,10 @@ final rosterProvider = StreamProvider.family<List<Person>, Game?>(
   (ref, game) => ref.watch(futRepositoryProvider).watchRoster(game: game),
 );
 
+final matchProvider = StreamProvider.family<Match?, String>(
+  (ref, id) => ref.watch(futRepositoryProvider).watchMatch(id),
+);
+
 /// Her kişi id'si için ayrı sonuç.
 final personProvider = StreamProvider.family<Person?, String>(
   (ref, id) => ref.watch(futRepositoryProvider).watchPerson(id),

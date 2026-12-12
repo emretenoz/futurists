@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -7,20 +8,27 @@ import '../date_format.dart';
 /// Ekranın en önemli maçı için tam genişlik kırmızı panel.
 /// Yaklaşan maçta dev başlama saatini, canlı/bitmiş maçta dev skoru gösterir.
 class HeadlineMatchPanel extends StatelessWidget {
-  const HeadlineMatchPanel({super.key, required this.match, this.showGame = false});
+  const HeadlineMatchPanel({
+    super.key,
+    required this.match,
+    this.showGame = false,
+    this.linkToDetail = true,
+  });
 
   final Match match;
 
   /// "Tümü" seçiliyken hangi oyun olduğunu üst satırda yaz.
   final bool showGame;
 
+  /// Dokununca maç detayını aç (detay sayfasının kendisinde false).
+  final bool linkToDetail;
+
   @override
   Widget build(BuildContext context) {
     final upcoming = match.status == MatchStatus.upcoming;
 
-    return Container(
+    final panel = Container(
       width: double.infinity,
-      color: AppColors.red,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,14 +41,25 @@ class HeadlineMatchPanel extends StatelessWidget {
                     if (showGame || match.isBattleRoyale) match.game.tag,
                     if (!match.isBattleRoyale) match.tournament,
                   ].join(' · '),
-                  style: archivo(size: 13, weight: 600, color: AppColors.onRedDim),
+                  style: archivo(
+                    size: 13,
+                    weight: 600,
+                    color: AppColors.onRedDim,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (match.status == MatchStatus.live) const LiveBadge(onRed: true),
+              if (match.status == MatchStatus.live)
+                const LiveBadge(onRed: true),
               if (match.status != MatchStatus.live)
-                Text(_formatLabel(match),
-                    style: archivo(size: 13, weight: 700, color: AppColors.onRedDim)),
+                Text(
+                  _formatLabel(match),
+                  style: archivo(
+                    size: 13,
+                    weight: 700,
+                    color: AppColors.onRedDim,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 14),
@@ -53,22 +72,42 @@ class HeadlineMatchPanel extends StatelessWidget {
         ],
       ),
     );
+    return Material(
+      color: AppColors.red,
+      child: linkToDetail
+          ? InkWell(
+              onTap: () => context.push('/mac/${match.id}'),
+              splashColor: AppColors.redDeep,
+              child: panel,
+            )
+          : panel,
+    );
   }
 
   List<Widget> _upcomingBody() => [
-        Text(match.isBattleRoyale ? trUpper(match.tournament) : trUpper('${match.game.futName}  –  ${match.opponent}'),
-            style: condensedCaps(24, color: Colors.white)),
-        const SizedBox(height: 8),
-        // İmza öğe: forma numarası gibi basılmış başlama saati.
-        Text(formatTime(match.startTime),
-            style: jerseyNumeral(104, color: Colors.white, under: AppColors.ink)),
-        const SizedBox(height: 10),
-        Text(formatRelativeDay(match.startTime),
-            style: archivo(size: 15, weight: 600, color: Colors.white)),
-        const SizedBox(height: 2),
-        Text('${formatCountdown(match.startTime)} kaldı · TSİ',
-            style: archivo(size: 13, color: AppColors.onRedDim)),
-      ];
+    Text(
+      match.isBattleRoyale
+          ? trUpper(match.tournament)
+          : trUpper('${match.game.futName}  –  ${match.opponent}'),
+      style: condensedCaps(24, color: Colors.white),
+    ),
+    const SizedBox(height: 8),
+    // İmza öğe: forma numarası gibi basılmış başlama saati.
+    Text(
+      formatTime(match.startTime),
+      style: jerseyNumeral(104, color: Colors.white, under: AppColors.ink),
+    ),
+    const SizedBox(height: 10),
+    Text(
+      formatRelativeDay(match.startTime),
+      style: archivo(size: 15, weight: 600, color: Colors.white),
+    ),
+    const SizedBox(height: 2),
+    Text(
+      '${formatCountdown(match.startTime)} kaldı · TSİ',
+      style: archivo(size: 13, color: AppColors.onRedDim),
+    ),
+  ];
 
   /// Battle royale: dev sıralama ("3.") ya da maç sürerken dev puan.
   List<Widget> _battleRoyaleBody() {
@@ -76,19 +115,30 @@ class HeadlineMatchPanel extends StatelessWidget {
     final placement = br?.placement;
     final small = archivo(size: 15, weight: 600, color: Colors.white);
     return [
-      Text(trUpper(match.tournament), style: condensedCaps(24, color: Colors.white)),
+      Text(
+        trUpper(match.tournament),
+        style: condensedCaps(24, color: Colors.white),
+      ),
       const SizedBox(height: 8),
       Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(placement != null ? '$placement.' : '${br?.points ?? 0}',
-              style: jerseyNumeral(104, color: Colors.white, under: AppColors.ink)),
+          Text(
+            placement != null ? '$placement.' : '${br?.points ?? 0}',
+            style: jerseyNumeral(
+              104,
+              color: Colors.white,
+              under: AppColors.ink,
+            ),
+          ),
           const SizedBox(width: 12),
           Padding(
             padding: const EdgeInsets.only(bottom: 18),
             child: Text(
               placement != null
-                  ? (br?.teamCount != null ? '/ ${br!.teamCount} takım' : 'sıra')
+                  ? (br?.teamCount != null
+                        ? '/ ${br!.teamCount} takım'
+                        : 'sıra')
                   : 'puan',
               style: small,
             ),
@@ -96,9 +146,15 @@ class HeadlineMatchPanel extends StatelessWidget {
         ],
       ),
       if (placement != null && br?.points != null)
-        Text('${br!.points} puan', style: archivo(size: 13, color: AppColors.onRedDim)),
+        Text(
+          '${br!.points} puan',
+          style: archivo(size: 13, color: AppColors.onRedDim),
+        ),
       if (placement == null && br?.teamCount != null)
-        Text('${br!.teamCount} takım arasında · sürüyor', style: archivo(size: 13, color: AppColors.onRedDim)),
+        Text(
+          '${br!.teamCount} takım arasında · sürüyor',
+          style: archivo(size: 13, color: AppColors.onRedDim),
+        ),
     ];
   }
 
@@ -112,8 +168,14 @@ class HeadlineMatchPanel extends StatelessWidget {
           Text('${match.futMapWins}', style: big),
           Expanded(
             child: Center(
-              child: Text('–',
-                  style: jerseyNumeral(104, color: AppColors.onRedDim, under: AppColors.redDeep)),
+              child: Text(
+                '–',
+                style: jerseyNumeral(
+                  104,
+                  color: AppColors.onRedDim,
+                  under: AppColors.redDeep,
+                ),
+              ),
             ),
           ),
           Text('${match.opponentMapWins}', style: big),
@@ -126,13 +188,19 @@ class HeadlineMatchPanel extends StatelessWidget {
           Expanded(child: Text(trUpper(match.game.futName), style: name)),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(trUpper(match.opponent), style: name, textAlign: TextAlign.end, maxLines: 2),
+            child: Text(
+              trUpper(match.opponent),
+              style: name,
+              textAlign: TextAlign.end,
+              maxLines: 2,
+            ),
           ),
         ],
       ),
       if (match.maps.isNotEmpty) ...[
         const SizedBox(height: 16),
-        for (final map in match.maps) _PanelMapRow(map: map, showScore: match.game.perGameScore),
+        for (final map in match.maps)
+          _PanelMapRow(map: map, showScore: match.game.perGameScore),
       ],
     ];
   }
@@ -140,13 +208,17 @@ class HeadlineMatchPanel extends StatelessWidget {
 
 /// Üst satırın sağı: Bo3 / takım sayısı.
 String _formatLabel(Match m) {
-  if (m.isBattleRoyale) return m.br?.teamCount != null ? '${m.br!.teamCount} takım' : '';
+  if (m.isBattleRoyale) {
+    return m.br?.teamCount != null ? '${m.br!.teamCount} takım' : '';
+  }
   return 'Bo${m.bestOf}';
 }
 
 /// Skoru anlamsız oyunlarda (MLBB, Brawl Stars) haritanın sadece sonucu.
 String _mapScore(MapResult map, bool showScore) {
-  if (showScore || !map.isFinished) return '${map.futScore}–${map.opponentScore}';
+  if (showScore || !map.isFinished) {
+    return '${map.futScore}–${map.opponentScore}';
+  }
   return map.futWon ? 'G' : 'M';
 }
 
@@ -166,17 +238,27 @@ class _PanelMapRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(map.mapName.toUpperCase(),
-                style: condensedCaps(16, color: Colors.white, weight: 700)),
+            child: Text(
+              map.mapName.toUpperCase(),
+              style: condensedCaps(16, color: Colors.white, weight: 700),
+            ),
           ),
           if (!map.isFinished)
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: Text('oynanıyor', style: archivo(size: 12, color: AppColors.onRedDim)),
+              child: Text(
+                'oynanıyor',
+                style: archivo(size: 12, color: AppColors.onRedDim),
+              ),
             ),
           Text(
             _mapScore(map, showScore),
-            style: archivo(size: 17, width: 75, weight: 800, color: Colors.white),
+            style: archivo(
+              size: 17,
+              width: 75,
+              weight: 800,
+              color: Colors.white,
+            ),
           ),
         ],
       ),
@@ -187,7 +269,12 @@ class _PanelMapRow extends StatelessWidget {
 /// Liste satırı: zemine çizgiyle ayrılmış, kart değil.
 /// Solda tarih/rakip/turnuva, sağda saat ya da skor (sağa yaslı).
 class MatchRow extends StatelessWidget {
-  const MatchRow({super.key, required this.match, this.showMaps = false, this.showGame = false});
+  const MatchRow({
+    super.key,
+    required this.match,
+    this.showMaps = false,
+    this.showGame = false,
+  });
 
   final Match match;
   final bool showMaps;
@@ -199,78 +286,103 @@ class MatchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final upcoming = match.status == MatchStatus.upcoming;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.hairline)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(children: [
-                        if (showGame)
-                          TextSpan(
-                            text: '${match.game.tag}  ',
-                            style: archivo(size: 12, width: 75, weight: 800, color: AppColors.red),
-                          ),
+    return InkWell(
+      onTap: () => context.push('/mac/${match.id}'),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.hairline)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
                         TextSpan(
-                          text: upcoming ? formatCompactDay(match.startTime) : formatShortDate(match.startTime),
+                          children: [
+                            if (showGame)
+                              TextSpan(
+                                text: '${match.game.tag}  ',
+                                style: archivo(
+                                  size: 12,
+                                  width: 75,
+                                  weight: 800,
+                                  color: AppColors.red,
+                                ),
+                              ),
+                            TextSpan(
+                              text: upcoming
+                                  ? formatCompactDay(match.startTime)
+                                  : formatShortDate(match.startTime),
+                            ),
+                          ],
                         ),
-                      ]),
-                      style: archivo(size: 12, weight: 600, color: AppColors.chalkDim),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      match.isBattleRoyale ? trUpper(match.tournament) : trUpper('vs ${match.opponent}'),
-                      style: condensedCaps(20),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: match.isBattleRoyale ? 2 : 1,
-                    ),
-                    if (!match.isBattleRoyale || _formatLabel(match).isNotEmpty) ...[
+                        style: archivo(
+                          size: 12,
+                          weight: 600,
+                          color: AppColors.chalkDim,
+                        ),
+                      ),
                       const SizedBox(height: 3),
                       Text(
-                        match.isBattleRoyale ? _formatLabel(match) : '${match.tournament} · Bo${match.bestOf}',
-                        style: archivo(size: 12, color: AppColors.chalkDim),
+                        match.isBattleRoyale
+                            ? trUpper(match.tournament)
+                            : trUpper('vs ${match.opponent}'),
+                        style: condensedCaps(20),
                         overflow: TextOverflow.ellipsis,
+                        maxLines: match.isBattleRoyale ? 2 : 1,
                       ),
+                      if (!match.isBattleRoyale ||
+                          _formatLabel(match).isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          match.isBattleRoyale
+                              ? _formatLabel(match)
+                              : '${match.tournament} · Bo${match.bestOf}',
+                          style: archivo(size: 12, color: AppColors.chalkDim),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              if (upcoming)
-                Text(formatTime(match.startTime), style: jerseyNumeral(36))
-              else if (match.isBattleRoyale)
-                ..._battleRoyaleTrailing()
-              else ...[
-                Text('${match.futMapWins}–${match.opponentMapWins}', style: jerseyNumeral(36)),
-                const SizedBox(width: 10),
-                if (match.status == MatchStatus.live)
-                  const LiveBadge()
-                else
-                  ResultBadge(won: match.futWon),
-              ],
-            ],
-          ),
-          if (showMaps && match.maps.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 14,
-              runSpacing: 4,
-              children: [
-                for (final map in match.maps) _InlineMap(map: map, showScore: match.game.perGameScore),
+                const SizedBox(width: 12),
+                if (upcoming)
+                  Text(formatTime(match.startTime), style: jerseyNumeral(36))
+                else if (match.isBattleRoyale)
+                  ..._battleRoyaleTrailing()
+                else ...[
+                  Text(
+                    '${match.futMapWins}–${match.opponentMapWins}',
+                    style: jerseyNumeral(36),
+                  ),
+                  const SizedBox(width: 10),
+                  if (match.status == MatchStatus.live)
+                    const LiveBadge()
+                  else
+                    ResultBadge(won: match.futWon),
+                ],
               ],
             ),
+            if (showMaps && match.maps.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 14,
+                runSpacing: 4,
+                children: [
+                  for (final map in match.maps)
+                    _InlineMap(map: map, showScore: match.game.perGameScore),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -284,7 +396,10 @@ extension on MatchRow {
       return [
         Text('${br?.points ?? 0}', style: jerseyNumeral(36)),
         const SizedBox(width: 4),
-        Text('p', style: archivo(size: 13, weight: 700, color: AppColors.chalkDim)),
+        Text(
+          'p',
+          style: archivo(size: 13, weight: 700, color: AppColors.chalkDim),
+        ),
         const SizedBox(width: 10),
         if (match.status == MatchStatus.live) const LiveBadge(),
       ];
@@ -292,11 +407,16 @@ extension on MatchRow {
     return [
       Semantics(
         label: '${br!.placement}. sıra',
-        child: ExcludeSemantics(child: Text('${br.placement}.', style: jerseyNumeral(36))),
+        child: ExcludeSemantics(
+          child: Text('${br.placement}.', style: jerseyNumeral(36)),
+        ),
       ),
       if (br.teamCount != null) ...[
         const SizedBox(width: 4),
-        Text('/${br.teamCount}', style: archivo(size: 14, weight: 700, color: AppColors.chalkDim)),
+        Text(
+          '/${br.teamCount}',
+          style: archivo(size: 14, weight: 700, color: AppColors.chalkDim),
+        ),
       ],
     ];
   }
@@ -314,16 +434,28 @@ class _InlineMap extends StatelessWidget {
     final strong = map.futWon || !map.isFinished;
     final color = strong ? AppColors.chalk : AppColors.chalkDim;
     return Text.rich(
-      TextSpan(children: [
-        TextSpan(
-          text: '${map.mapName.toUpperCase()} ',
-          style: archivo(size: 13, width: 75, weight: 600, color: AppColors.chalkDim),
-        ),
-        TextSpan(
-          text: _mapScore(map, showScore),
-          style: archivo(size: 13, width: 75, weight: strong ? 800 : 500, color: color),
-        ),
-      ]),
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '${map.mapName.toUpperCase()} ',
+            style: archivo(
+              size: 13,
+              width: 75,
+              weight: 600,
+              color: AppColors.chalkDim,
+            ),
+          ),
+          TextSpan(
+            text: _mapScore(map, showScore),
+            style: archivo(
+              size: 13,
+              width: 75,
+              weight: strong ? 800 : 500,
+              color: color,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -348,8 +480,14 @@ class ResultBadge extends StatelessWidget {
           borderRadius: BorderRadius.circular(3),
         ),
         child: ExcludeSemantics(
-          child: Text(won ? 'G' : 'M',
-              style: archivo(size: 13, weight: 800, color: won ? Colors.white : AppColors.chalkDim)),
+          child: Text(
+            won ? 'G' : 'M',
+            style: archivo(
+              size: 13,
+              weight: 800,
+              color: won ? Colors.white : AppColors.chalkDim,
+            ),
+          ),
         ),
       ),
     );
@@ -367,9 +505,12 @@ class LiveBadge extends StatefulWidget {
   State<LiveBadge> createState() => _LiveBadgeState();
 }
 
-class _LiveBadgeState extends State<LiveBadge> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+class _LiveBadgeState extends State<LiveBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
 
   @override
   void didChangeDependencies() {
@@ -394,12 +535,18 @@ class _LiveBadgeState extends State<LiveBadge> with SingleTickerProviderStateMix
     final fg = widget.onRed ? AppColors.red : Colors.white;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(3),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           FadeTransition(
-            opacity: CurvedAnimation(parent: _c, curve: Curves.easeOutExpo).drive(Tween(begin: 0.25, end: 1)),
+            opacity: CurvedAnimation(
+              parent: _c,
+              curve: Curves.easeOutExpo,
+            ).drive(Tween(begin: 0.25, end: 1)),
             child: Container(
               width: 7,
               height: 7,
@@ -407,7 +554,15 @@ class _LiveBadgeState extends State<LiveBadge> with SingleTickerProviderStateMix
             ),
           ),
           const SizedBox(width: 6),
-          Text('CANLI', style: archivo(size: 12, weight: 800, color: fg, letterSpacing: 0.6)),
+          Text(
+            'CANLI',
+            style: archivo(
+              size: 12,
+              weight: 800,
+              color: fg,
+              letterSpacing: 0.6,
+            ),
+          ),
         ],
       ),
     );
@@ -428,7 +583,10 @@ class SectionHeader extends StatelessWidget {
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.hairline)),
       ),
-      child: Text(trUpper(text), style: condensedCaps(15, color: AppColors.chalkDim)),
+      child: Text(
+        trUpper(text),
+        style: condensedCaps(15, color: AppColors.chalkDim),
+      ),
     );
   }
 }

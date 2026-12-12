@@ -27,4 +27,7 @@ abstract class FutRepository {
   Stream<List<Person>> watchRoster({Game? game});
 
   Stream<Person?> watchPerson(String id);
+
+  /// Tek bir maç (detay sayfası, bildirimden açılış). Yoksa null.
+  Stream<Match?> watchMatch(String id);
 }

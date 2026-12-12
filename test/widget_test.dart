@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Size;
 import 'package:futuristapp/main.dart';
 import 'package:futuristapp/app/prefs.dart';
+import 'package:futuristapp/app/router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -62,5 +64,27 @@ void main() {
     await tester.tap(find.text('Ayarlar'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('BİLDİRİMLER'), findsOneWidget);
+  });
+
+  testWidgets('Maç satırına dokununca detay sayfası açılır', (tester) async {
+    // Telefon boyutunda ekran: satır görünür alanda olsun.
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'selected_game': 'valorant'});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const FutFanApp(),
+    ));
+    // appRouter uygulama genelinde tek; önceki test Ayarlar'da bırakmış olabilir.
+    appRouter.go('/takvim');
+    await loadMock(tester);
+    // Valorant'ta ikinci yaklaşan maç: Örnek Takım B (satır).
+    await tester.tap(find.text('VS ÖRNEK TAKIM B'));
+    await loadMock(tester);
+    expect(find.text('Takvime ekle'), findsOneWidget);
+    expect(find.text('Bo3'), findsWidgets);
+    expect(find.text('Örnek Takım B'), findsOneWidget); // Rakip satırı
   });
 }

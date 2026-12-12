@@ -6,7 +6,7 @@ permalink: /gizlilik/
 # Gizlilik politikası
 
 **Uygulama:** FUT Fan (gayriresmi FUT Esports fan uygulaması)
-**Son güncelleme:** 13 Aralık 2026
+**Son güncelleme:** 12 Aralık 2026
 
 FUT Fan, FUT Esports maçlarını takip etmek için yapılmış ücretsiz ve açık kaynak bir fan uygulamasıdır. FUT Esports ile bağlantılı değildir. Bu sayfa, uygulamanın hangi bilgileri kullandığını açıklar.
 

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/theme.dart';
 import '../../core/date_format.dart';
 import '../../core/widgets/async_list_view.dart';
+import '../../core/widgets/info_row.dart';
 import '../../core/widgets/match_widgets.dart';
 import '../../data/models/person.dart';
 import '../../data/providers.dart';
@@ -83,10 +84,10 @@ class _Profile extends StatelessWidget {
             ],
           ),
         ),
-        if (person.game != null) _InfoRow(label: 'Kadro', value: person.game!.label),
-        _InfoRow(label: 'Rol', value: _roleLabels[person.role]!),
-        if (person.position != null) _InfoRow(label: 'Görev', value: person.position!),
-        if (person.country != null) _InfoRow(label: 'Ülke', value: person.country!),
+        if (person.game != null) InfoRow(label: 'Kadro', value: person.game!.label),
+        InfoRow(label: 'Rol', value: _roleLabels[person.role]!),
+        if (person.position != null) InfoRow(label: 'Görev', value: person.position!),
+        if (person.country != null) InfoRow(label: 'Ülke', value: person.country!),
         if (person.bio != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -109,32 +110,6 @@ class _Profile extends StatelessWidget {
             ),
         ],
       ],
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.hairline)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 90,
-            child: Text(label, style: archivo(size: 13, weight: 600, color: AppColors.chalkDim)),
-          ),
-          Expanded(child: Text(value, style: archivo(size: 15, weight: 500))),
-        ],
-      ),
     );
   }
 }
