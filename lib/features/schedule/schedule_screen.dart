@@ -16,6 +16,7 @@ class ScheduleScreen extends StatelessWidget {
       body: AsyncListView<Match>(
         provider: upcomingMatchesProvider,
         emptyText: 'Planlanmış maç yok',
+        skeletonHeadline: true,
         builder: (_, matches) => [
           HeadlineMatchPanel(match: matches.first),
           if (matches.length > 1) ...[

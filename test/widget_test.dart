@@ -15,6 +15,9 @@ void main() {
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: const FutFanApp(),
     ));
+    // Sahte veri 400 ms gecikmeyle gelir; iskelet ekranı hareketsiz olduğu için
+    // pumpAndSettle beklemez, zamanı elle ilerletiyoruz.
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     for (final label in ['Takvim', 'Skorlar', 'Geçmiş', 'Kadro', 'Ayarlar']) {
@@ -24,11 +27,13 @@ void main() {
     expect(find.text('FUT  –  ÖRNEK TAKIM A'), findsOneWidget);
 
     await tester.tap(find.text('Kadro'));
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('OYUNCU1'), findsOneWidget);
 
     // Profil sayfasına git
     await tester.tap(find.text('OYUNCU1'));
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('SOSYAL MEDYA'), findsOneWidget);
 

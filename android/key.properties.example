@@ -1,0 +1,8 @@
+# Bu dosyayı "key.properties" adıyla kopyala ve doldur. key.properties git'e EKLENMEZ.
+# Şifreleri asla commit etme, kimseyle paylaşma.
+storePassword=KEYSTORE_SIFRESI
+keyPassword=ANAHTAR_SIFRESI
+keyAlias=upload
+# Keystore dosyasının yolu (android/app klasörüne göre ya da tam yol).
+# Repo dışında tutman önerilir, ör: C:/Users/KULLANICI/keystores/futfan-upload.jks
+storeFile=C:/Users/KULLANICI/keystores/futfan-upload.jks

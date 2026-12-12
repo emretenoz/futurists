@@ -17,6 +17,7 @@ class AsyncListView<T> extends ConsumerWidget {
     required this.builder,
     required this.emptyText,
     this.filter,
+    this.skeletonHeadline = false,
   });
 
   final StreamProvider<List<T>> provider;
@@ -25,6 +26,9 @@ class AsyncListView<T> extends ConsumerWidget {
 
   /// İsteğe bağlı: listeyi ekranda süzmek için (ör. Geçmiş filtreleri).
   final List<T> Function(List<T> items)? filter;
+
+  /// Yüklenirken üstte büyük panel iskeleti gösterilsin mi (Takvim, Skorlar).
+  final bool skeletonHeadline;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,7 +45,7 @@ class AsyncListView<T> extends ConsumerWidget {
             child: const Text('Tekrar dene'),
           ),
         ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => SkeletonList(headline: skeletonHeadline),
     };
 
     return RefreshIndicator(
@@ -91,6 +95,52 @@ class StateMessage extends StatelessWidget {
           Center(child: action),
         ],
       ],
+    );
+  }
+}
+
+/// Yüklenirken gerçek düzenin gri taslağı (iskelet). Böylece veri gelince
+/// sayfa "zıplamaz". Hareketsizdir: uygulamadaki tek animasyon CANLI etiketi.
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({super.key, this.headline = false});
+
+  final bool headline;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w, double h) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(color: AppColors.panelHigh, borderRadius: BorderRadius.circular(3)),
+        );
+
+    Widget row() => Container(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.hairline))),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [bar(70, 10), const SizedBox(height: 8), bar(180, 18), const SizedBox(height: 8), bar(140, 10)],
+                ),
+              ),
+              bar(64, 30),
+            ],
+          ),
+        );
+
+    return Semantics(
+      label: 'Yükleniyor',
+      child: ExcludeSemantics(
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            if (headline) Container(height: 250, color: AppColors.panel),
+            for (var i = 0; i < 5; i++) row(),
+          ],
+        ),
+      ),
     );
   }
 }

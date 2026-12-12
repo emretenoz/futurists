@@ -17,6 +17,7 @@ class ScoresScreen extends StatelessWidget {
       body: AsyncListView<Match>(
         provider: liveAndRecentMatchesProvider,
         emptyText: 'Canlı ya da yeni bitmiş maç yok',
+        skeletonHeadline: true,
         builder: (_, matches) {
           // Liste en yeni önce sıralı; canlı maç varsa o başa geçer.
           final headline = matches.firstWhere(
