@@ -15,7 +15,7 @@ Bu uygulama **FUT Esports ile bağlantılı değildir**, kulüp tarafından onay
 
 ## Mimari
 ```
-Liquipedia (LPDB API) → Cloud Function (5 dk'da bir, functions/) → Firestore → Flutter uygulaması
+Liquipedia (LPDB API) → Cloud Function (dakikada bir, functions/) → Firestore → Flutter uygulaması
 ```
 Uygulama dış sitelere doğrudan istek atmaz, yalnızca Firestore'dan okur. Ayrıntılar: [docs/FIRESTORE_SEMA.md](docs/FIRESTORE_SEMA.md).
 

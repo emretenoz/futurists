@@ -64,7 +64,7 @@ firebase deploy --only firestore
 ```powershell
 firebase deploy --only functions
 ```
-Çalıştığını görmek için (5 dakika bekle):
+Çalıştığını görmek için (1-2 dakika bekle):
 ```powershell
 firebase functions:log --only syncLiquipedia
 ```

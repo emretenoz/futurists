@@ -1,9 +1,10 @@
 /**
  * Zamanlanmış senkronizasyon: Liquipedia → Firestore, FUT'un tüm kadroları için.
  *
- * Her 5 dakikada bir uyanır ama Liquipedia'ya her seferinde gitmez:
+ * Her dakika uyanır (bildirimler dakikasında gitsin diye) ama Liquipedia'ya
+ * her seferinde gitmez:
  * - Maçlar (her kadro ayrı): o kadronun maçı canlıysa / 30 dk içinde
- *   başlayacaksa her çalışmada, değilse en fazla saatte bir çekilir.
+ *   başlayacaksa en fazla 5 dakikada bir, değilse saatte bir çekilir.
  * - Kadrolar: günde bir çekilir.
  * - İstekler arasında 2 sn beklenir (liquipedia.ts).
  * Bu, Liquipedia'nın "sonuçları önbelleğe al, aynı veriyi tekrar isteme"
@@ -36,14 +37,18 @@ const USER_AGENT = defineString('LPDB_USER_AGENT', {
   description: 'Ör. "FUTFanApp/1.0 (iletisim@ornek.com)" — Liquipedia iletişim bilgisi istiyor',
 });
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 
 export const syncLiquipedia = onSchedule(
   {
-    schedule: 'every 5 minutes',
+    schedule: 'every 1 minutes',
     timeZone: 'Europe/Istanbul',
     secrets: [LIQUIPEDIA_API_KEY],
-    retryCount: 0, // Başarısız çalışmayı hemen tekrarlama; 5 dk sonra zaten yeniden çalışır.
+    retryCount: 0, // Başarısız çalışmayı tekrarlama; 1 dk sonra zaten yeniden çalışır.
+    // Aynı anda tek kopya: uzun süren bir çalışma (ör. günlük kadro
+    // güncellemesi) bitmeden yenisi başlamaz; o dakikanın çalışması atlanır.
+    concurrency: 1,
     timeoutSeconds: 300, // 10 kadro × 2 sn aralıklı istekler
   },
   async () => {
@@ -65,7 +70,11 @@ export const syncLiquipedia = onSchedule(
 
     const dueSquads = SQUADS.filter((s) => {
       const last = lastMatchFetch[s.game]?.toDate?.();
-      return !last || isMatchWindow(openStarts.get(s.game) ?? [], now) || now.getTime() - last.getTime() >= HOUR;
+      if (!last) return true;
+      const sinceLast = now.getTime() - last.getTime();
+      // Maç sırasında en fazla 5 dk'da bir, diğer zamanlarda saatte bir.
+      // (Fonksiyon her dakika çalışsa da Liquipedia'ya giden istek artmaz.)
+      return sinceLast >= HOUR || (isMatchWindow(openStarts.get(s.game) ?? [], now) && sinceLast >= 5 * MINUTE);
     });
     const fetchSquads = !lastSquadFetch || now.getTime() - lastSquadFetch.getTime() >= 24 * HOUR;
 
@@ -188,9 +197,12 @@ async function syncSquad(db: Firestore, client: LpdbClient, squad: Squad): Promi
 }
 
 /**
- * Zamanı gelen maç bildirimlerini oyunun FCM konusuna gönderir ve maç
- * belgesine "gönderildi" işareti koyar. Gönderim başarısız olursa işaret
- * konmaz, 5 dk sonraki çalışmada tekrar denenir.
+ * Zamanı gelen maç bildirimlerini oyunun FCM konusuna gönderir.
+ *
+ * Çift bildirime karşı: göndermeden ÖNCE maç belgesi bir transaction içinde
+ * "gönderildi" diye işaretlenir (başka bir çalışma işaretlediyse atlanır).
+ * Gönderim başarısız olursa işaret eski hâline döner ve bir sonraki
+ * çalışmada tekrar denenir.
  */
 async function sendDueNotifications(now: Date): Promise<void> {
   const db = getFirestore();
@@ -211,13 +223,31 @@ async function sendDueNotifications(now: Date): Promise<void> {
   });
 
   for (const n of dueNotifications(open, now)) {
-    await getMessaging().send({
-      topic: n.topic,
-      notification: { title: n.title, body: n.body },
-      android: { priority: 'high' },
-      data: { matchId: n.matchId, kind: n.kind },
+    const ref = db.collection('matches').doc(n.matchId);
+    const flag = n.kind === 'pre' ? 'notifiedPre' : 'notifiedStart';
+
+    // İşaretle; önceki değerleri sakla (geri almak için).
+    const previous = await db.runTransaction(async (tx) => {
+      const doc = await tx.get(ref);
+      if (doc.get(flag) === true) return null; // başka çalışma zaten gönderdi
+      const before: Record<string, boolean> = {};
+      for (const k of Object.keys(n.markFields)) before[k] = doc.get(k) === true;
+      tx.set(ref, n.markFields, { merge: true });
+      return before;
     });
-    await db.collection('matches').doc(n.matchId).set(n.markFields, { merge: true });
-    logger.info(`Bildirim gönderildi: ${n.kind} ${n.matchId}`);
+    if (!previous) continue;
+
+    try {
+      await getMessaging().send({
+        topic: n.topic,
+        notification: { title: n.title, body: n.body },
+        android: { priority: 'high' },
+        data: { matchId: n.matchId, kind: n.kind },
+      });
+      logger.info(`Bildirim gönderildi: ${n.kind} ${n.matchId}`);
+    } catch (err) {
+      await ref.set(previous, { merge: true });
+      throw err;
+    }
   }
 }
