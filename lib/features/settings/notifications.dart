@@ -85,24 +85,35 @@ final notificationServiceProvider = Provider<NotificationService>(
   (ref) => kUseFirebase ? FcmNotificationService() : PreviewNotificationService(),
 );
 
-/// Bir tercihi değiştirince: gerekirse izin ister, konu aboneliklerini
-/// yeni duruma göre ekler/çıkarır ve tercihi kaydeder.
+/// Bir tercihi değiştirince ekran HEMEN güncellenir ve tercih kaydedilir;
+/// FCM konu abonelikleri (ağ isteği, birkaç saniye sürebilir) arka planda
+/// sırayla yapılır. Hangi konulara gerçekten abone olunduğu ayrıca saklanır;
+/// bir istek başarısız olursa sonraki değişiklikte / açılışta tekrar denenir.
 class NotificationPrefsNotifier extends Notifier<NotificationPrefs> {
   static const _kBefore = 'notif_before_match';
   static const _kStart = 'notif_match_start';
   static const _kGames = 'notif_games';
+  static const _kSubscribed = 'notif_subscribed_topics';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
   NotificationService get _service => ref.read(notificationServiceProvider);
 
+  Future<void> _sync = Future.value();
+
+  /// Arka plandaki abonelik işlerinin bitmesi (testler için).
+  Future<void> get pendingSync => _sync;
+
   @override
   NotificationPrefs build() {
     final savedGames = _prefs.getStringList(_kGames);
-    return NotificationPrefs(
+    final prefs = NotificationPrefs(
       beforeMatch: _prefs.getBool(_kBefore) ?? false,
       matchStart: _prefs.getBool(_kStart) ?? false,
       games: savedGames == null ? {...Game.values} : savedGames.map(Game.fromId).whereType<Game>().toSet(),
     );
+    // Açılışta yarım kalmış abonelik varsa tamamla.
+    _scheduleSync();
+    return prefs;
   }
 
   /// Sonuç: true = istenen duruma geçildi; false = izin verilmedi.
@@ -119,20 +130,37 @@ class NotificationPrefsNotifier extends Notifier<NotificationPrefs> {
   Future<bool> _apply(NotificationPrefs next, {required bool askPermission}) async {
     if (askPermission && !await _service.requestPermission()) return false;
 
-    final before = state.topics;
-    final after = next.topics;
-    for (final t in after.difference(before)) {
-      await _service.setSubscribed(t, true);
-    }
-    for (final t in before.difference(after)) {
-      await _service.setSubscribed(t, false);
-    }
-
-    await _prefs.setBool(_kBefore, next.beforeMatch);
-    await _prefs.setBool(_kStart, next.matchStart);
-    await _prefs.setStringList(_kGames, [for (final g in next.games) g.id]);
     state = next;
+    // Kayıt yerel ve hızlı; beklemeye gerek yok.
+    _prefs.setBool(_kBefore, next.beforeMatch);
+    _prefs.setBool(_kStart, next.matchStart);
+    _prefs.setStringList(_kGames, [for (final g in next.games) g.id]);
+    _scheduleSync();
     return true;
+  }
+
+  /// İşleri sıraya koyar: arka arkaya hızlı dokunuşlarda istekler karışmaz,
+  /// her iş o anki en son tercihe göre çalışır.
+  void _scheduleSync() {
+    _sync = _sync.then((_) => _syncTopics());
+  }
+
+  Future<void> _syncTopics() async {
+    final subscribed = (_prefs.getStringList(_kSubscribed) ?? const <String>[]).toSet();
+    final wanted = stateOrNull?.topics ?? const <String>{};
+    final toAdd = wanted.difference(subscribed);
+    final toRemove = subscribed.difference(wanted);
+    if (toAdd.isEmpty && toRemove.isEmpty) return;
+
+    // İstekler paralel; biri başarısız olursa diğerleri yine kaydedilir.
+    final done = {...subscribed};
+    await Future.wait([
+      for (final t in toAdd)
+        _service.setSubscribed(t, true).then((_) => done.add(t), onError: (Object _) {}),
+      for (final t in toRemove)
+        _service.setSubscribed(t, false).then((_) => done.remove(t), onError: (Object _) {}),
+    ]);
+    await _prefs.setStringList(_kSubscribed, done.toList());
   }
 }
 

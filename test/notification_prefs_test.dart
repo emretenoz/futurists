@@ -20,6 +20,20 @@ class FakeService implements NotificationService {
       subscribed ? topics.add(topic) : topics.remove(topic);
 }
 
+/// Her abonelik isteği gecikmeli dönen servis (yavaş ağ).
+class SlowService implements NotificationService {
+  int calls = 0;
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<void> setSubscribed(String topic, bool subscribed) async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    calls++;
+  }
+}
+
 Future<(ProviderContainer, FakeService, SharedPreferences)> setup({required bool grant}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -43,13 +57,16 @@ void main() {
 
   test('açınca konuya abone olur ve tercihi kaydeder', () async {
     final (c, service, prefs) = await setup(grant: true);
-    final ok = await c.read(notificationPrefsProvider.notifier).setBeforeMatch(true);
+    final n = c.read(notificationPrefsProvider.notifier);
+    final ok = await n.setBeforeMatch(true);
     expect(ok, isTrue);
+    await n.pendingSync;
     expect(c.read(notificationPrefsProvider).beforeMatch, isTrue);
     expect(service.topics, {for (final g in Game.values) 'mac-oncesi-${g.id}'});
     expect(prefs.getBool('notif_before_match'), isTrue);
 
-    await c.read(notificationPrefsProvider.notifier).setBeforeMatch(false);
+    await n.setBeforeMatch(false);
+    await n.pendingSync;
     expect(service.topics, isEmpty);
   });
 
@@ -58,10 +75,28 @@ void main() {
     final n = c.read(notificationPrefsProvider.notifier);
     await n.setMatchStart(true);
     await n.setGame(Game.fortnite, false);
+    await n.pendingSync;
     expect(service.topics.contains('mac-basladi-fortnite'), isFalse);
     expect(service.topics.contains('mac-basladi-valorant'), isTrue);
     expect(service.topics.length, Game.values.length - 1);
     expect(prefs.getStringList('notif_games'), isNot(contains('fortnite')));
+  });
+
+  test('ekran abonelikleri beklemez: yavaş ağda bile tercih hemen değişir', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final slow = SlowService();
+    final c = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      notificationServiceProvider.overrideWithValue(slow),
+    ]);
+    addTearDown(c.dispose);
+    final n = c.read(notificationPrefsProvider.notifier);
+    await n.setMatchStart(true);
+    expect(c.read(notificationPrefsProvider).matchStart, isTrue);
+    expect(slow.calls, 0); // abonelikler henüz bitmedi
+    await n.pendingSync;
+    expect(slow.calls, Game.values.length);
   });
 
   test('izin reddedilirse kapalı kalır, abone olmaz', () async {

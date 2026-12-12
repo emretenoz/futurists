@@ -35,6 +35,12 @@ flutterfire configure --platforms=android --android-package-name=com.futuristapp
 ```
 Bu komut `lib/firebase_options.dart` dosyasının üzerine gerçek ayarları yazar ve `android/app/google-services.json` oluşturur.
 
+> **Bu repoda:** `lib/firebase_options.dart` dosyasının git'teki hâli yer tutucudur; gerçek ayarlar sadece senin bilgisayarında durur (repo herkese açık olduğu için). Komutu çalıştırdıktan sonra git'in bu dosyadaki değişikliği görmezden gelmesi için bir kez şunu çalıştır:
+> ```powershell
+> git update-index --skip-worktree lib/firebase_options.dart
+> ```
+> `android/app/google-services.json` zaten `.gitignore`'da. Dosya yoksa Android derlemesi Firebase eklentisini atlar.
+
 > **Bunlar gizli anahtar mı?** Hayır. Firebase'in istemci ayarları (içindeki `apiKey` dahil) her uygulamanın içinde zaten bulunur; Google bunları gizli saymaz. Veriyi koruyan şey `firestore.rules` (uygulama sadece okuyabilir). Gerçek gizli anahtar olan **Liquipedia API anahtarı** ise koda hiç girmez (adım 6).
 
 ## 5. Kuralları ve indeksleri yükle

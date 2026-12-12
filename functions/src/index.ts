@@ -75,8 +75,14 @@ export const syncLiquipedia = onSchedule(
     };
     const errors: string[] = [];
 
-    if (dueSquads.length > 0 || fetchSquads) {
-      const client = new LpdbClient({ apiKey: LIQUIPEDIA_API_KEY.value(), userAgent: USER_AGENT.value() });
+    // Liquipedia anahtarı henüz yoksa (secret "YOK") veri çekmeyi atla;
+    // bildirimler yine çalışır. Böylece Firebase anahtar gelmeden kurulabilir.
+    const apiKey = LIQUIPEDIA_API_KEY.value().trim();
+    const hasKey = apiKey.length > 0 && apiKey.toUpperCase() !== 'YOK';
+    if (!hasKey) update.lastError = 'Liquipedia API anahtarı henüz ayarlanmadı (veri çekilmiyor)';
+
+    if (hasKey && (dueSquads.length > 0 || fetchSquads)) {
+      const client = new LpdbClient({ apiKey, userAgent: USER_AGENT.value() });
 
       // Bir kadronun hatası diğerlerini durdurmasın.
       for (const squad of dueSquads) {

@@ -71,3 +71,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Firebase (google-services). google-services.json git'e eklenmiyor; dosya
+// yoksa (ör. repoyu yeni klonlayan biri) eklenti uygulanmaz ve uygulama
+// sahte veriyle derlenmeye devam eder. Dosyayı "flutterfire configure" üretir.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
