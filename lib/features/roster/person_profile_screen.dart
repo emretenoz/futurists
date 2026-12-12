@@ -72,7 +72,7 @@ class _Profile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(trUpper(person.nickname), style: jerseyNumeral(56)),
+                    Text(nameUpper(person.nickname), style: jerseyNumeral(56)),
                     if (person.realName != null) ...[
                       const SizedBox(height: 8),
                       Text(person.realName!, style: archivo(size: 16, weight: 500)),

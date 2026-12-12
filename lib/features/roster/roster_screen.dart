@@ -75,7 +75,7 @@ class _PersonRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(trUpper(person.nickname), style: condensedCaps(22)),
+                  Text(nameUpper(person.nickname), style: condensedCaps(22)),
                   const SizedBox(height: 2),
                   Text(
                     [person.position, person.realName].whereType<String>().join(' · '),
@@ -111,7 +111,7 @@ class PersonMark extends StatelessWidget {
           color: AppColors.panelHigh,
           borderRadius: BorderRadius.circular(4),
         ),
-        child: Text(trUpper(person.nickname.characters.first),
+        child: Text(nameUpper(person.nickname.characters.first),
             style: jerseyNumeral(size * 0.62)),
       ),
     );

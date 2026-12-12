@@ -46,3 +46,27 @@ String formatCountdown(DateTime utc) {
 /// Türkçe'ye uygun büyük harf: "i" → "İ", "ı" → "I".
 /// (Dart'ın toUpperCase() metodu "Bildirimler"i "BILDIRIMLER" yapar.)
 String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+
+/// Dışarıdan gelen adlar (takım, turnuva, oyuncu) için büyük harf.
+///
+/// Sorun: Türkçe kural "Fortnite"ı "FORTNİTE" yapar, İngilizce kural da
+/// "Lig"i "LIG". Bu adların çoğu İngilizce olduğu için kelime kelime karar
+/// verilir: içinde Türkçe harf (ç ğ ı ö ş ü) olan ya da aşağıdaki listedeki
+/// kelimeler Türkçe kuralla, diğerleri İngilizce kuralla büyütülür.
+/// Ör. "Örnek Fortnite Kupası" → "ÖRNEK FORTNITE KUPASI", "Örnek Lig" → "ÖRNEK LİG".
+String nameUpper(String s) => s.splitMapJoin(
+      RegExp(r'[^\s\-–/()·.,:]+'),
+      onMatch: (m) {
+        final w = m[0]!;
+        return _looksTurkish(w) ? trUpper(w) : w.toUpperCase();
+      },
+    );
+
+/// Türkçe harf içermeyip "i" barındıran sık Türkçe kelimeler.
+const _turkishWords = {
+  'lig', 'ligi', 'birinci', 'ikinci', 'finali', 'elemeleri', 'eleme', 'bildirim', 'testi',
+  'kis', 'sezonu', 'yildiz', 'efsane', 'gibi', 'ile', 'bir',
+};
+
+bool _looksTurkish(String word) =>
+    RegExp('[çğıöşüÇĞİÖŞÜ]').hasMatch(word) || _turkishWords.contains(word.toLowerCase());

@@ -87,8 +87,8 @@ class HeadlineMatchPanel extends StatelessWidget {
   List<Widget> _upcomingBody() => [
     Text(
       match.isBattleRoyale
-          ? trUpper(match.tournament)
-          : trUpper('${match.game.futName}  –  ${match.opponent}'),
+          ? nameUpper(match.tournament)
+          : nameUpper('${match.game.futName}  –  ${match.opponent}'),
       style: condensedCaps(24, color: Colors.white),
     ),
     const SizedBox(height: 8),
@@ -116,7 +116,7 @@ class HeadlineMatchPanel extends StatelessWidget {
     final small = archivo(size: 15, weight: 600, color: Colors.white);
     return [
       Text(
-        trUpper(match.tournament),
+        nameUpper(match.tournament),
         style: condensedCaps(24, color: Colors.white),
       ),
       const SizedBox(height: 8),
@@ -185,11 +185,11 @@ class HeadlineMatchPanel extends StatelessWidget {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(trUpper(match.game.futName), style: name)),
+          Expanded(child: Text(nameUpper(match.game.futName), style: name)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              trUpper(match.opponent),
+              nameUpper(match.opponent),
               style: name,
               textAlign: TextAlign.end,
               maxLines: 2,
@@ -332,8 +332,8 @@ class MatchRow extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         match.isBattleRoyale
-                            ? trUpper(match.tournament)
-                            : trUpper('vs ${match.opponent}'),
+                            ? nameUpper(match.tournament)
+                            : nameUpper('vs ${match.opponent}'),
                         style: condensedCaps(20),
                         overflow: TextOverflow.ellipsis,
                         maxLines: match.isBattleRoyale ? 2 : 1,
