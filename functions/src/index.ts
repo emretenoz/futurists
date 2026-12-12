@@ -1,17 +1,18 @@
 /**
- * Zamanlanmış senkronizasyon: Liquipedia → Firestore.
+ * Zamanlanmış senkronizasyon: Liquipedia → Firestore, FUT'un tüm kadroları için.
  *
  * Her 5 dakikada bir uyanır ama Liquipedia'ya her seferinde gitmez:
- * - Maçlar: bir maç canlıysa / 30 dk içinde başlayacaksa her çalışmada,
- *   değilse en fazla saatte bir çekilir.
- * - Kadro: günde bir çekilir.
+ * - Maçlar (her kadro ayrı): o kadronun maçı canlıysa / 30 dk içinde
+ *   başlayacaksa her çalışmada, değilse en fazla saatte bir çekilir.
+ * - Kadrolar: günde bir çekilir.
+ * - İstekler arasında 2 sn beklenir (liquipedia.ts).
  * Bu, Liquipedia'nın "sonuçları önbelleğe al, aynı veriyi tekrar isteme"
- * kuralına uymak için.
+ * kuralına uymak için. Kadroların listesi: squads.ts.
  *
  * Her çalışmanın sonunda zamanı gelen maç bildirimleri (FCM) gönderilir.
  */
 import { initializeApp } from 'firebase-admin/app';
-import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Firestore, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { logger } from 'firebase-functions';
 import { defineSecret, defineString } from 'firebase-functions/params';
@@ -19,8 +20,9 @@ import { setGlobalOptions } from 'firebase-functions/v2';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { LpdbClient } from './liquipedia';
-import { isMatchWindow, mapMatch, mapSquad } from './mapping';
+import { isMatchWindow, mapMatch, mapPlacement, mapSquad, MatchDoc } from './mapping';
 import { dueNotifications, OpenMatch } from './notifications';
+import { Squad, SQUADS } from './squads';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 1 });
@@ -29,15 +31,7 @@ setGlobalOptions({ region: 'europe-west1', maxInstances: 1 });
 // Ayarlamak için: firebase functions:secrets:set LIQUIPEDIA_API_KEY
 const LIQUIPEDIA_API_KEY = defineSecret('LIQUIPEDIA_API_KEY');
 
-// Gizli olmayan ayarlar: deploy sırasında sorulur, functions/.env dosyasına yazılır.
-const TEAM_NAME = defineString('FUT_TEAM_NAME', {
-  default: 'FUT Esports',
-  description: "Liquipedia'da maç kayıtlarında geçen takım adı",
-});
-const TEAM_PAGE = defineString('FUT_TEAM_PAGE', {
-  default: 'FUT_Esports',
-  description: "Liquipedia Valorant wiki'sindeki takım sayfası adı",
-});
+// Gizli olmayan ayar: deploy sırasında sorulur, functions/.env dosyasına yazılır.
 const USER_AGENT = defineString('LPDB_USER_AGENT', {
   description: 'Ör. "FUTFanApp/1.0 (iletisim@ornek.com)" — Liquipedia iletişim bilgisi istiyor',
 });
@@ -50,7 +44,7 @@ export const syncLiquipedia = onSchedule(
     timeZone: 'Europe/Istanbul',
     secrets: [LIQUIPEDIA_API_KEY],
     retryCount: 0, // Başarısız çalışmayı hemen tekrarlama; 5 dk sonra zaten yeniden çalışır.
-    timeoutSeconds: 120,
+    timeoutSeconds: 300, // 9 kadro × 2 sn aralıklı istekler
   },
   async () => {
     const db = getFirestore();
@@ -58,102 +52,157 @@ export const syncLiquipedia = onSchedule(
     const now = new Date();
     const meta = (await metaRef.get()).data() ?? {};
 
-    const lastMatchFetch = (meta.lastMatchFetchAt as Timestamp | undefined)?.toDate();
+    const lastMatchFetch = (meta.lastMatchFetchAt ?? {}) as Record<string, Timestamp>;
     const lastSquadFetch = (meta.lastSquadFetchAt as Timestamp | undefined)?.toDate();
 
-    // Bitmemiş maçların zamanları: canlı/yakın maç var mı?
+    // Bitmemiş maçlar, oyuna göre: hangi kadronun maçı canlı/yakın?
     const openMatches = await db.collection('matches').where('status', 'in', ['upcoming', 'live']).get();
-    const openStarts = openMatches.docs.map((d) => (d.get('startTime') as Timestamp).toDate());
+    const openStarts = new Map<string, Date[]>();
+    for (const d of openMatches.docs) {
+      const game = (d.get('game') as string | undefined) ?? 'valorant';
+      openStarts.set(game, [...(openStarts.get(game) ?? []), (d.get('startTime') as Timestamp).toDate()]);
+    }
 
-    const fetchMatches =
-      !lastMatchFetch || isMatchWindow(openStarts, now) || now.getTime() - lastMatchFetch.getTime() >= HOUR;
-    const fetchSquad = !lastSquadFetch || now.getTime() - lastSquadFetch.getTime() >= 24 * HOUR;
+    const dueSquads = SQUADS.filter((s) => {
+      const last = lastMatchFetch[s.game]?.toDate?.();
+      return !last || isMatchWindow(openStarts.get(s.game) ?? [], now) || now.getTime() - last.getTime() >= HOUR;
+    });
+    const fetchSquads = !lastSquadFetch || now.getTime() - lastSquadFetch.getTime() >= 24 * HOUR;
 
     const update: Record<string, unknown> = {
       lastRunAt: FieldValue.serverTimestamp(),
-      attribution: "Veri: Liquipedia (liquipedia.net), CC-BY-SA 3.0",
+      attribution: 'Veri: Liquipedia (liquipedia.net), CC-BY-SA 3.0',
     };
+    const errors: string[] = [];
 
-    const client = new LpdbClient({ apiKey: LIQUIPEDIA_API_KEY.value(), userAgent: USER_AGENT.value() });
+    if (dueSquads.length > 0 || fetchSquads) {
+      const client = new LpdbClient({ apiKey: LIQUIPEDIA_API_KEY.value(), userAgent: USER_AGENT.value() });
 
-    try {
-      if (fetchMatches) {
-        // Son ~2 yılın maçları yeterli (Geçmiş ekranı için).
-        const since = new Date(now.getTime() - 730 * 24 * HOUR).toISOString().slice(0, 10);
-        const records = await client.fetchMatches(TEAM_NAME.value(), since);
-        const batch = db.batch();
-        let count = 0;
-        for (const rec of records) {
-          const m = mapMatch(rec as Record<string, unknown>, TEAM_NAME.value(), now);
-          if (!m) continue;
-          const { id, startTime, ...rest } = m;
-          // merge: true → Aşama 4'ün notifiedPre/notifiedStart alanları korunur.
-          batch.set(
-            db.collection('matches').doc(id),
-            {
-              ...rest,
-              startTime: Timestamp.fromDate(startTime),
-              source: 'liquipedia',
-              updatedAt: FieldValue.serverTimestamp(),
-            },
-            { merge: true },
-          );
-          count++;
+      // Bir kadronun hatası diğerlerini durdurmasın.
+      for (const squad of dueSquads) {
+        try {
+          const count = await syncMatches(db, client, squad, now);
+          update[`lastMatchFetchAt.${squad.game}`] = Timestamp.fromDate(now);
+          logger.info(`Maçlar güncellendi (${squad.game}): ${count}`);
+        } catch (err) {
+          errors.push(`${squad.game}: ${errMessage(err)}`);
         }
-        await batch.commit();
-        update.lastMatchFetchAt = Timestamp.fromDate(now);
-        logger.info(`Maçlar güncellendi: ${count}/${records.length}`);
       }
 
-      if (fetchSquad) {
-        const people = mapSquad((await client.fetchSquad(TEAM_PAGE.value())) as Record<string, unknown>[]);
-        const batch = db.batch();
-        // Kadrodan ayrılanları sil (sadece Liquipedia kaynaklıları; elle eklenen talent'lar kalır).
-        const existing = await db.collection('people').where('source', '==', 'liquipedia').get();
-        const keep = new Set(people.map((p) => p.id));
-        for (const doc of existing.docs) if (!keep.has(doc.id)) batch.delete(doc.ref);
-        for (const { id, ...rest } of people) {
-          batch.set(db.collection('people').doc(id), { ...rest, source: 'liquipedia' }, { merge: true });
+      if (fetchSquads) {
+        let ok = true;
+        for (const squad of SQUADS) {
+          try {
+            const count = await syncSquad(db, client, squad);
+            logger.info(`Kadro güncellendi (${squad.game}): ${count} kişi`);
+          } catch (err) {
+            ok = false;
+            errors.push(`kadro ${squad.game}: ${errMessage(err)}`);
+          }
         }
-        await batch.commit();
-        update.lastSquadFetchAt = Timestamp.fromDate(now);
-        logger.info(`Kadro güncellendi: ${people.length} kişi`);
+        if (ok) update.lastSquadFetchAt = Timestamp.fromDate(now);
       }
-      if (fetchMatches || fetchSquad) update.lastError = null;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      logger.error('Senkronizasyon hatası', { message });
-      update.lastError = message;
+
+      update.lastError = errors.length > 0 ? errors.join(' | ') : null;
+      if (errors.length > 0) logger.error('Senkronizasyon hataları', { errors });
     }
 
     // Bildirimler: Liquipedia'ya gidilmese bile her çalışmada kontrol edilir.
     try {
       await sendDueNotifications(now);
     } catch (err) {
-      logger.error('Bildirim hatası', { message: err instanceof Error ? err.message : String(err) });
+      logger.error('Bildirim hatası', { message: errMessage(err) });
     }
 
-    await metaRef.set(update, { merge: true });
+    // update() noktalı alan adlarını (lastMatchFetchAt.valorant) iç içe alan
+    // olarak yazar; belge yoksa hata verdiği için önce boş merge ile oluştur.
+    await metaRef.set({}, { merge: true });
+    await metaRef.update(update);
   },
 );
 
+const errMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/** Bir kadronun maçlarını (ya da battle royale sonuçlarını) çekip yazar. */
+async function syncMatches(db: Firestore, client: LpdbClient, squad: Squad, now: Date): Promise<number> {
+  // Son ~2 yıl yeterli (Geçmiş ekranı için).
+  const since = new Date(now.getTime() - 730 * 24 * HOUR).toISOString().slice(0, 10);
+  const docs: MatchDoc[] = [];
+  if (squad.battleRoyale) {
+    for (const rec of await client.fetchPlacements(squad.wiki, squad.teamName, since)) {
+      const m = mapPlacement(rec as Record<string, unknown>, squad.game, now);
+      if (m) docs.push(m);
+    }
+  } else {
+    for (const rec of await client.fetchMatches(squad.wiki, squad.teamName, since)) {
+      const m = mapMatch(rec as Record<string, unknown>, squad.game, squad.teamName, now);
+      if (m) docs.push(m);
+    }
+  }
+
+  // Bir batch en fazla 500 yazma alır.
+  for (let i = 0; i < docs.length; i += 400) {
+    const batch = db.batch();
+    for (const { id, startTime, ...rest } of docs.slice(i, i + 400)) {
+      // merge: true → bildirim işaretleri (notifiedPre/notifiedStart) korunur.
+      batch.set(
+        db.collection('matches').doc(id),
+        {
+          ...rest,
+          startTime: Timestamp.fromDate(startTime),
+          source: 'liquipedia',
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+    }
+    await batch.commit();
+  }
+  return docs.length;
+}
+
+/** Bir kadronun aktif oyuncu/koçlarını yazar, ayrılanları siler. */
+async function syncSquad(db: Firestore, client: LpdbClient, squad: Squad): Promise<number> {
+  const records = (await client.fetchSquad(squad.wiki, squad.teamPage)) as Record<string, unknown>[];
+  const people = mapSquad(records, squad.game);
+  const batch = db.batch();
+  // Sadece bu kadronun Liquipedia kaynaklı kişileri; elle eklenen talent'lar kalır.
+  const existing = await db
+    .collection('people')
+    .where('source', '==', 'liquipedia')
+    .where('game', '==', squad.game)
+    .get();
+  const keep = new Set(people.map((p) => p.id));
+  for (const doc of existing.docs) if (!keep.has(doc.id)) batch.delete(doc.ref);
+  for (const { id, ...rest } of people) {
+    batch.set(db.collection('people').doc(id), { ...rest, source: 'liquipedia' }, { merge: true });
+  }
+  await batch.commit();
+  return people.length;
+}
+
 /**
- * Zamanı gelen maç bildirimlerini FCM konularına gönderir ve maç belgesine
- * "gönderildi" işareti koyar. Gönderim başarısız olursa işaret konmaz,
- * 5 dk sonraki çalışmada tekrar denenir.
+ * Zamanı gelen maç bildirimlerini oyunun FCM konusuna gönderir ve maç
+ * belgesine "gönderildi" işareti koyar. Gönderim başarısız olursa işaret
+ * konmaz, 5 dk sonraki çalışmada tekrar denenir.
  */
 async function sendDueNotifications(now: Date): Promise<void> {
   const db = getFirestore();
   const snap = await db.collection('matches').where('status', 'in', ['upcoming', 'live']).get();
-  const open: OpenMatch[] = snap.docs.map((d) => ({
-    id: d.id,
-    opponent: d.get('opponent') ?? 'TBD',
-    tournament: d.get('tournament') ?? '',
-    startTime: (d.get('startTime') as Timestamp).toDate(),
-    status: d.get('status'),
-    notifiedPre: d.get('notifiedPre') === true,
-    notifiedStart: d.get('notifiedStart') === true,
-  }));
+  const open: OpenMatch[] = snap.docs.map((d) => {
+    const game = (d.get('game') as string | undefined) ?? 'valorant';
+    return {
+      id: d.id,
+      game,
+      battleRoyale: SQUADS.find((s) => s.game === game)?.battleRoyale === true,
+      opponent: d.get('opponent') || 'TBD',
+      tournament: d.get('tournament') ?? '',
+      startTime: (d.get('startTime') as Timestamp).toDate(),
+      status: d.get('status'),
+      notifiedPre: d.get('notifiedPre') === true,
+      notifiedStart: d.get('notifiedStart') === true,
+    };
+  });
 
   for (const n of dueNotifications(open, now)) {
     await getMessaging().send({

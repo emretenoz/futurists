@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../core/widgets/match_widgets.dart';
+import '../../data/models/game.dart';
 import 'notifications.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -40,6 +41,34 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Maç başladığında'),
             value: prefs.matchStart,
             onChanged: (v) => toggle(notifier.setMatchStart, v),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+            child: Text('Hangi kadroların maçları?', style: archivo(size: 14, weight: 700)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final g in Game.values)
+                  FilterChip(
+                    label: Text(g.label),
+                    selected: prefs.games.contains(g),
+                    showCheckmark: false,
+                    selectedColor: AppColors.red,
+                    backgroundColor: AppColors.panel,
+                    side: BorderSide(color: prefs.games.contains(g) ? AppColors.red : AppColors.hairline),
+                    labelStyle: archivo(
+                      size: 13,
+                      weight: 700,
+                      color: prefs.games.contains(g) ? Colors.white : AppColors.chalkDim,
+                    ),
+                    onSelected: (v) => notifier.setGame(g, v),
+                  ),
+              ],
+            ),
           ),
           if (!kUseFirebase)
             Padding(

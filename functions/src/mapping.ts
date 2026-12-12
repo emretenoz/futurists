@@ -17,8 +17,15 @@ export interface MapDoc {
   isFinished: boolean;
 }
 
+export interface BattleRoyaleDoc {
+  placement: number | null;
+  teamCount: number | null;
+  points: number | null;
+}
+
 export interface MatchDoc {
   id: string;
+  game: string;
   opponent: string;
   tournament: string;
   startTime: Date;
@@ -27,10 +34,12 @@ export interface MatchDoc {
   maps: MapDoc[];
   futMapWins: number;
   opponentMapWins: number;
+  br?: BattleRoyaleDoc;
 }
 
 export interface PersonDoc {
   id: string;
+  game: string;
   nickname: string;
   realName: string | null;
   role: 'player' | 'coach';
@@ -66,12 +75,13 @@ export function parseLpdbDate(value: unknown): Date | null {
 const sameTeam = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Bir match2 kaydını MatchDoc'a çevirir. FUT bu maçta yoksa null. */
-export function mapMatch(rec: Rec, teamName: string, now: Date): MatchDoc | null {
+export function mapMatch(rec: Rec, game: string, teamName: string, now: Date): MatchDoc | null {
   const opponents = arr(rec.match2opponents);
   const futIndex = opponents.findIndex(
     (o) => sameTeam(str(o.name), teamName) || sameTeam(str(o.template), teamName),
   );
-  if (futIndex < 0 || opponents.length < 2) return null;
+  // Sadece iki taraflı maçlar; çok takımlı (battle royale) kayıtlar placement'tan gelir.
+  if (futIndex < 0 || opponents.length !== 2) return null;
   const oppIndex = futIndex === 0 ? 1 : 0;
 
   const startTime = parseLpdbDate(rec.date);
@@ -111,7 +121,9 @@ export function mapMatch(rec: Rec, teamName: string, now: Date): MatchDoc | null
   const opponentMapWins = oppScore != null && num(oppScore) >= 0 ? num(oppScore) : countWins(false);
 
   return {
-    id: safeId(str(rec.match2id) || `${str(rec.pagename)}_${startTime.toISOString()}`),
+    // match2id wiki'ler arasında çakışabilir: oyunu öne ekle.
+    id: safeId(`${game}_${str(rec.match2id) || `${str(rec.pagename)}_${startTime.toISOString()}`}`),
+    game,
     opponent: str(opponents[oppIndex].name) || 'TBD',
     tournament: str(rec.tournament) || str(rec.tickername) || str(rec.parent),
     startTime,
@@ -123,14 +135,44 @@ export function mapMatch(rec: Rec, teamName: string, now: Date): MatchDoc | null
   };
 }
 
+/**
+ * placement kaydını (battle royale turnuva sonucu) MatchDoc'a çevirir.
+ * placement "3" ya da "3-4" gibi olabilir; ilk sayı alınır.
+ */
+export function mapPlacement(rec: Rec, game: string, now: Date): MatchDoc | null {
+  const startTime = parseLpdbDate(rec.date) ?? parseLpdbDate(`${str(rec.date)} 00:00`);
+  if (!startTime) return null;
+  const placeMatch = str(rec.placement).match(/\d+/);
+  const placement = placeMatch ? Number(placeMatch[0]) : null;
+  const extra = (rec.extradata ?? {}) as Rec;
+  const teamCount = num(extra.participantsnumber ?? rec.participantsnumber) || null;
+  const points = rec.lastscore != null && str(rec.lastscore) !== '' ? num(rec.lastscore) : null;
+  const tournament = str(rec.tournament) || str(rec.parent) || str(rec.pagename);
+
+  return {
+    id: safeId(`${game}_pl_${str(rec.pagename) || tournament}_${startTime.toISOString().slice(0, 10)}`),
+    game,
+    opponent: '',
+    tournament,
+    startTime,
+    status: placement != null ? 'finished' : startTime.getTime() <= now.getTime() ? 'live' : 'upcoming',
+    bestOf: 1,
+    maps: [],
+    futMapWins: 0,
+    opponentMapWins: 0,
+    br: { placement, teamCount, points },
+  };
+}
+
 /** squadplayer kayıtlarını PersonDoc listesine çevirir. */
-export function mapSquad(records: Rec[]): PersonDoc[] {
+export function mapSquad(records: Rec[], game: string): PersonDoc[] {
   return records
     .filter((r) => str(r.id).length > 0)
     .map((r, i) => {
       const isStaff = str(r.type) === 'staff';
       return {
-        id: safeId(`lp_${str(r.link) || str(r.id)}`),
+        id: safeId(`lp_${game}_${str(r.link) || str(r.id)}`),
+        game,
         nickname: str(r.id),
         realName: str(r.name) || null,
         role: isStaff ? ('coach' as const) : ('player' as const),

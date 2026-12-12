@@ -1,3 +1,5 @@
+import 'game.dart';
+
 /// Kadrodaki kişinin türü.
 enum PersonRole { player, coach, talent }
 
@@ -15,6 +17,7 @@ class Person {
     required this.id,
     required this.nickname,
     required this.role,
+    this.game,
     this.realName,
     this.position,
     this.country,
@@ -25,9 +28,12 @@ class Person {
   final String id;
   final String nickname;
   final PersonRole role;
+
+  /// Oyuncu ve koçlar bir kadroya aittir; talent'lar kulübün geneline (null).
+  final Game? game;
   final String? realName;
 
-  /// Oyuncular için ajan rolü (Düellocu, Kontrolcü...); talent için görevi.
+  /// Oyuncunun oyundaki rolü (Düellocu, AWPer, Jungle...); talent için görevi.
   final String? position;
   final String? country;
   final String? bio;

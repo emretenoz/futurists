@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/config.dart';
+import 'app/prefs.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
-import 'features/settings/notifications.dart';
 import 'firebase_options.dart';
 
 /// Uygulama ön plandayken gelen bildirimleri SnackBar olarak göstermek için.

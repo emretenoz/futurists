@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/game.dart';
 import '../models/match.dart';
 import '../models/person.dart';
 import 'fut_repository.dart';
@@ -14,20 +15,24 @@ class FirestoreFutRepository implements FutRepository {
 
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _matches => _db.collection('matches');
+  /// Oyun seçiliyse sadece o oyunun maçları (indeks: game + status + startTime).
+  Query<Map<String, dynamic>> _matches(Game? game) {
+    final all = _db.collection('matches');
+    return game == null ? all : all.where('game', isEqualTo: game.id);
+  }
 
   @override
-  Stream<List<Match>> watchUpcomingMatches() => _matches
+  Stream<List<Match>> watchUpcomingMatches({Game? game}) => _matches(game)
       .where('status', isEqualTo: 'upcoming')
       .orderBy('startTime')
-      .limit(30)
+      .limit(60)
       .snapshots()
       .map(_toMatches);
 
   @override
-  Stream<List<Match>> watchLiveAndRecentMatches() {
+  Stream<List<Match>> watchLiveAndRecentMatches({Game? game}) {
     final weekAgo = DateTime.now().toUtc().subtract(const Duration(days: 7));
-    return _matches
+    return _matches(game)
         .where('startTime', isGreaterThan: Timestamp.fromDate(weekAgo))
         .orderBy('startTime', descending: true)
         .snapshots()
@@ -35,19 +40,23 @@ class FirestoreFutRepository implements FutRepository {
   }
 
   @override
-  Stream<List<Match>> watchMatchHistory() => _matches
+  Stream<List<Match>> watchMatchHistory({Game? game}) => _matches(game)
       .where('status', isEqualTo: 'finished')
       .orderBy('startTime', descending: true)
-      .limit(200)
+      .limit(game == null ? 400 : 200)
       .snapshots()
       .map(_toMatches);
 
   @override
-  Stream<List<Person>> watchRoster() => _db
+  Stream<List<Person>> watchRoster({Game? game}) => _db
       .collection('people')
       .orderBy('order')
       .snapshots()
-      .map((snap) => snap.docs.map((d) => _toPerson(d.id, d.data())).toList());
+      // Kadro küçük (birkaç düzine kişi): hepsini alıp burada süzmek indeksten basit.
+      .map((snap) => snap.docs
+          .map((d) => _toPerson(d.id, d.data()))
+          .where((p) => game == null || p.game == null || p.game == game)
+          .toList());
 
   @override
   Stream<Person?> watchPerson(String id) => _db
@@ -72,9 +81,14 @@ class FirestoreFutRepository implements FutRepository {
             ))
         .toList();
 
+    final game = Game.fromId(d['game'] as String?) ?? Game.valorant;
+    final br = d['br'] as Map<String, dynamic>?;
+    int? n(Object? v) => (v as num?)?.toInt();
+
     return Match(
       id: id,
-      opponent: d['opponent'] as String? ?? 'TBD',
+      game: game,
+      opponent: d['opponent'] as String? ?? (game.battleRoyale ? '' : 'TBD'),
       tournament: d['tournament'] as String? ?? '',
       startTime: (d['startTime'] as Timestamp?)?.toDate().toUtc() ?? DateTime.utc(1970),
       status: switch (d['status']) {
@@ -84,12 +98,16 @@ class FirestoreFutRepository implements FutRepository {
       },
       bestOf: (d['bestOf'] as num?)?.toInt() ?? 1,
       maps: maps,
+      br: br == null
+          ? null
+          : BattleRoyaleResult(placement: n(br['placement']), teamCount: n(br['teamCount']), points: n(br['points'])),
     );
   }
 
   static Person _toPerson(String id, Map<String, dynamic> d) => Person(
         id: id,
         nickname: d['nickname'] as String? ?? '?',
+        game: Game.fromId(d['game'] as String?),
         role: switch (d['role']) {
           'coach' => PersonRole.coach,
           'talent' => PersonRole.talent,

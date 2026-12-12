@@ -6,32 +6,44 @@ import '../../app/theme.dart';
 import '../../core/date_format.dart';
 import '../../core/widgets/async_list_view.dart';
 import '../../core/widgets/match_widgets.dart';
+import '../../data/models/game.dart';
 import '../../data/models/person.dart';
 import '../../data/providers.dart';
+import '../games/game_selection.dart';
 
 /// Kadro: oyuncular, teknik ekip ve talent'lar; dokununca profil açılır.
+/// "Tümü"de her kadro kendi başlığı altında; bir oyun seçiliyse sadece o.
 class RosterScreen extends ConsumerWidget {
   const RosterScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final game = ref.watch(selectedGameProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('KADRO')),
+      appBar: AppBar(title: const Text('KADRO'), bottom: const GameStrip()),
       body: AsyncListView<Person>(
-        provider: rosterProvider,
+        provider: rosterProvider(game),
         emptyText: 'Kadro bilgisi yok',
         builder: (context, people) => [
-          ..._section('Oyuncular', people, PersonRole.player),
-          ..._section('Teknik ekip', people, PersonRole.coach),
-          ..._section('Talent', people, PersonRole.talent),
+          if (game == null)
+            for (final g in Game.values)
+              // Oyuncular önce, sonra koç(lar).
+              ..._section(g.tag, [
+                ...people.where((p) => p.game == g && p.role == PersonRole.player),
+                ...people.where((p) => p.game == g && p.role == PersonRole.coach),
+              ])
+          else ...[
+            ..._section('Oyuncular', people.where((p) => p.role == PersonRole.player).toList()),
+            ..._section('Teknik ekip', people.where((p) => p.role == PersonRole.coach).toList()),
+          ],
+          ..._section('Talent', people.where((p) => p.role == PersonRole.talent).toList()),
         ],
       ),
     );
   }
 
-  /// Bir başlık + o roldeki kişiler. Kimse yoksa hiçbir şey eklemez.
-  List<Widget> _section(String title, List<Person> all, PersonRole role) {
-    final people = all.where((p) => p.role == role).toList();
+  /// Bir başlık + kişiler. Kimse yoksa hiçbir şey eklemez.
+  List<Widget> _section(String title, List<Person> people) {
     if (people.isEmpty) return const [];
     return [
       SectionHeader(title),

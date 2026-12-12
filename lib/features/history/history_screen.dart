@@ -6,6 +6,7 @@ import '../../core/widgets/async_list_view.dart';
 import '../../core/widgets/match_widgets.dart';
 import '../../data/models/match.dart';
 import '../../data/providers.dart';
+import '../games/game_selection.dart';
 
 /// Geçmiş: bitmiş maçlar, turnuva ve yıl filtresiyle.
 ///
@@ -27,12 +28,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     // Filtre seçeneklerini yüklenmiş veriden çıkar (veri yoksa boş liste).
-    final all = ref.watch(matchHistoryProvider).value ?? const <Match>[];
+    final game = ref.watch(selectedGameProvider);
+    final provider = matchHistoryProvider(game);
+    final all = ref.watch(provider).value ?? const <Match>[];
     final tournaments = all.map((m) => m.tournament).toSet().toList()..sort();
     final years = all.map(_yearOf).toSet().toList()..sort((a, b) => b.compareTo(a));
+    // Oyun değişince eski seçim yeni listede yoksa "Tümü" say.
+    final tournament = tournaments.contains(_tournament) ? _tournament : null;
+    final year = years.contains(_year) ? _year : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('GEÇMİŞ')),
+      appBar: AppBar(title: const Text('GEÇMİŞ'), bottom: const GameStrip()),
       body: Column(
         children: [
           Padding(
@@ -42,7 +48,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 Expanded(
                   flex: 3,
                   child: DropdownButtonFormField<String?>(
-                    initialValue: _tournament,
+                    // key: oyun değişince seçim sıfırlanınca kutu da yenilensin.
+                    key: ValueKey('t-${game?.id}-$tournament'),
+                    initialValue: tournament,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Turnuva'),
                     items: [
@@ -57,7 +65,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 Expanded(
                   flex: 2,
                   child: DropdownButtonFormField<int?>(
-                    initialValue: _year,
+                    key: ValueKey('y-${game?.id}-$year'),
+                    initialValue: year,
                     decoration: const InputDecoration(labelText: 'Yıl'),
                     items: [
                       const DropdownMenuItem(value: null, child: Text('Tümü')),
@@ -71,15 +80,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
           Expanded(
             child: AsyncListView<Match>(
-              provider: matchHistoryProvider,
+              provider: provider,
               emptyText: 'Bu filtreye uyan maç yok',
               filter: (items) => items
-                  .where((m) => _tournament == null || m.tournament == _tournament)
-                  .where((m) => _year == null || _yearOf(m) == _year)
+                  .where((m) => tournament == null || m.tournament == tournament)
+                  .where((m) => year == null || _yearOf(m) == year)
                   .toList(),
               builder: (_, matches) => [
                 const Divider(),
-                for (final m in matches) MatchRow(match: m, showMaps: true),
+                for (final m in matches) MatchRow(match: m, showMaps: true, showGame: game == null),
               ],
             ),
           ),

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:futuristapp/app/prefs.dart';
+import 'package:futuristapp/data/models/game.dart';
 import 'package:futuristapp/features/settings/notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,11 +33,12 @@ Future<(ProviderContainer, FakeService, SharedPreferences)> setup({required bool
 }
 
 void main() {
-  test('varsayılan: iki bildirim de kapalı', () async {
+  test('varsayılan: iki bildirim de kapalı, tüm kadrolar seçili', () async {
     final (c, _, _) = await setup(grant: true);
     final p = c.read(notificationPrefsProvider);
     expect(p.beforeMatch, isFalse);
     expect(p.matchStart, isFalse);
+    expect(p.games, Game.values.toSet());
   });
 
   test('açınca konuya abone olur ve tercihi kaydeder', () async {
@@ -43,11 +46,22 @@ void main() {
     final ok = await c.read(notificationPrefsProvider.notifier).setBeforeMatch(true);
     expect(ok, isTrue);
     expect(c.read(notificationPrefsProvider).beforeMatch, isTrue);
-    expect(service.topics, {NotificationTopics.beforeMatch});
+    expect(service.topics, {for (final g in Game.values) 'mac-oncesi-${g.id}'});
     expect(prefs.getBool('notif_before_match'), isTrue);
 
     await c.read(notificationPrefsProvider.notifier).setBeforeMatch(false);
     expect(service.topics, isEmpty);
+  });
+
+  test('kadro çıkarınca sadece o kadronun konusu bırakılır', () async {
+    final (c, service, prefs) = await setup(grant: true);
+    final n = c.read(notificationPrefsProvider.notifier);
+    await n.setMatchStart(true);
+    await n.setGame(Game.fortnite, false);
+    expect(service.topics.contains('mac-basladi-fortnite'), isFalse);
+    expect(service.topics.contains('mac-basladi-valorant'), isTrue);
+    expect(service.topics.length, Game.values.length - 1);
+    expect(prefs.getStringList('notif_games'), isNot(contains('fortnite')));
   });
 
   test('izin reddedilirse kapalı kalır, abone olmaz', () async {

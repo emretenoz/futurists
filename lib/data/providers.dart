@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/config.dart';
+import 'models/game.dart';
 import 'models/match.dart';
 import 'models/person.dart';
 import 'repositories/firestore_fut_repository.dart';
@@ -18,23 +19,26 @@ final futRepositoryProvider = Provider<FutRepository>(
 // StreamProvider: veri yüklenirken / hata olunca / gelince / Firestore'da
 // değişince ekranı otomatik günceller.
 
-final upcomingMatchesProvider = StreamProvider<List<Match>>(
-  (ref) => ref.watch(futRepositoryProvider).watchUpcomingMatches(),
+// `.family`: parametre alan sağlayıcı. Parametre seçili oyun (null = tümü);
+// her oyun için ayrı sonuç tutulur, şeritte geri dönünce tekrar yüklenmez.
+
+final upcomingMatchesProvider = StreamProvider.family<List<Match>, Game?>(
+  (ref, game) => ref.watch(futRepositoryProvider).watchUpcomingMatches(game: game),
 );
 
-final liveAndRecentMatchesProvider = StreamProvider<List<Match>>(
-  (ref) => ref.watch(futRepositoryProvider).watchLiveAndRecentMatches(),
+final liveAndRecentMatchesProvider = StreamProvider.family<List<Match>, Game?>(
+  (ref, game) => ref.watch(futRepositoryProvider).watchLiveAndRecentMatches(game: game),
 );
 
-final matchHistoryProvider = StreamProvider<List<Match>>(
-  (ref) => ref.watch(futRepositoryProvider).watchMatchHistory(),
+final matchHistoryProvider = StreamProvider.family<List<Match>, Game?>(
+  (ref, game) => ref.watch(futRepositoryProvider).watchMatchHistory(game: game),
 );
 
-final rosterProvider = StreamProvider<List<Person>>(
-  (ref) => ref.watch(futRepositoryProvider).watchRoster(),
+final rosterProvider = StreamProvider.family<List<Person>, Game?>(
+  (ref, game) => ref.watch(futRepositoryProvider).watchRoster(game: game),
 );
 
-/// `.family`: parametre alan sağlayıcı — her kişi id'si için ayrı sonuç.
+/// Her kişi id'si için ayrı sonuç.
 final personProvider = StreamProvider.family<Person?, String>(
   (ref, id) => ref.watch(futRepositoryProvider).watchPerson(id),
 );

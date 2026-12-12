@@ -83,6 +83,7 @@ class _Profile extends StatelessWidget {
             ],
           ),
         ),
+        if (person.game != null) _InfoRow(label: 'Kadro', value: person.game!.label),
         _InfoRow(label: 'Rol', value: _roleLabels[person.role]!),
         if (person.position != null) _InfoRow(label: 'Görev', value: person.position!),
         if (person.country != null) _InfoRow(label: 'Ülke', value: person.country!),

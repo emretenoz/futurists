@@ -1,9 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:futuristapp/main.dart';
-import 'package:futuristapp/features/settings/notifications.dart';
+import 'package:futuristapp/app/prefs.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Sahte veri 400 ms gecikmeyle gelir. Önce bir kare çiz (yeni ekran veriyi
+/// istesin), sonra saati ilerlet; iskelet hareketsiz olduğu için
+/// pumpAndSettle tek başına beklemez.
+Future<void> loadMock(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   setUpAll(() => initializeDateFormatting('tr_TR'));
@@ -15,27 +24,33 @@ void main() {
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: const FutFanApp(),
     ));
-    // Sahte veri 400 ms gecikmeyle gelir; iskelet ekranı hareketsiz olduğu için
-    // pumpAndSettle beklemez, zamanı elle ilerletiyoruz.
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
+    await loadMock(tester);
 
     for (final label in ['Takvim', 'Skorlar', 'Geçmiş', 'Kadro', 'Ayarlar']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('TAKVİM'), findsOneWidget);
+    // Varsayılan "Tümü": en yakın maç EA FC'den, oyun etiketiyle.
+    expect(find.text('TÜMÜ'), findsOneWidget);
+    expect(find.text('FUT  –  ÖRNEKOYUNCU9'), findsOneWidget);
+
+    // Şeritten Valorant seçilince sadece Valorant maçları.
+    await tester.tap(find.text('VALORANT'));
+    await loadMock(tester);
     expect(find.text('FUT  –  ÖRNEK TAKIM A'), findsOneWidget);
 
+    // Seçim diğer sekmelere de geçer: Kadro'da sadece Valorant kadrosu.
     await tester.tap(find.text('Kadro'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-    expect(find.text('OYUNCU1'), findsOneWidget);
+    await loadMock(tester);
+    expect(find.text('VAL-OYUNCU1'), findsOneWidget);
+    expect(find.text('CS-OYUNCU1'), findsNothing);
+    expect(prefs.getString('selected_game'), 'valorant');
 
     // Profil sayfasına git
-    await tester.tap(find.text('OYUNCU1'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('VAL-OYUNCU1'));
+    await loadMock(tester);
     expect(find.text('SOSYAL MEDYA'), findsOneWidget);
+    expect(find.text('Valorant'), findsOneWidget); // Kadro satırı
 
     // Skorlar'daki CANLI noktası sürekli yanıp söndüğü için ekran hiç
     // "durmaz"; pumpAndSettle yerine belirli süre ilerletiyoruz.

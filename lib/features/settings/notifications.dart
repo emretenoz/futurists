@@ -3,24 +3,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/config.dart';
+import '../../app/prefs.dart';
+import '../../data/models/game.dart';
 
-/// FCM konu (topic) adları. Backend (functions/src/notifications.ts)
-/// aynı adlara gönderir; değiştirirsen iki tarafta da değiştir.
+/// FCM konu (topic) adları: tür + oyun, ör. "mac-oncesi-valorant".
+/// Backend (functions/src/notifications.ts) aynı adlara gönderir;
+/// değiştirirsen iki tarafta da değiştir.
 abstract final class NotificationTopics {
   static const beforeMatch = 'mac-oncesi';
   static const matchStart = 'mac-basladi';
+
+  static String of(String kind, Game game) => '$kind-${game.id}';
 }
 
 /// Bildirim tercihleri. Telefonda kalıcı saklanır (shared_preferences).
 class NotificationPrefs {
-  const NotificationPrefs({this.beforeMatch = false, this.matchStart = false});
+  const NotificationPrefs({
+    this.beforeMatch = false,
+    this.matchStart = false,
+    this.games = const {...Game.values},
+  });
 
   final bool beforeMatch; // maçtan ~15 dk önce
   final bool matchStart; // maç başladığında
 
-  NotificationPrefs copyWith({bool? beforeMatch, bool? matchStart}) => NotificationPrefs(
+  /// Hangi kadroların maçları için bildirim gelsin (varsayılan: hepsi).
+  final Set<Game> games;
+
+  /// Bu tercihlerle abone olunması gereken konular.
+  Set<String> get topics => {
+        for (final g in games) ...[
+          if (beforeMatch) NotificationTopics.of(NotificationTopics.beforeMatch, g),
+          if (matchStart) NotificationTopics.of(NotificationTopics.matchStart, g),
+        ],
+      };
+
+  NotificationPrefs copyWith({bool? beforeMatch, bool? matchStart, Set<Game>? games}) => NotificationPrefs(
         beforeMatch: beforeMatch ?? this.beforeMatch,
         matchStart: matchStart ?? this.matchStart,
+        games: games ?? this.games,
       );
 }
 
@@ -64,42 +85,53 @@ final notificationServiceProvider = Provider<NotificationService>(
   (ref) => kUseFirebase ? FcmNotificationService() : PreviewNotificationService(),
 );
 
-/// main() içinde SharedPreferences yüklenip buraya verilir (override).
-final sharedPreferencesProvider = Provider<SharedPreferences>(
-  (ref) => throw UnimplementedError('main() içinde override edilmeli'),
-);
-
-/// Bir anahtarı açınca izin isteyen, konuya abone olan ve tercihi kaydeden Notifier.
+/// Bir tercihi değiştirince: gerekirse izin ister, konu aboneliklerini
+/// yeni duruma göre ekler/çıkarır ve tercihi kaydeder.
 class NotificationPrefsNotifier extends Notifier<NotificationPrefs> {
   static const _kBefore = 'notif_before_match';
   static const _kStart = 'notif_match_start';
+  static const _kGames = 'notif_games';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
   NotificationService get _service => ref.read(notificationServiceProvider);
 
   @override
-  NotificationPrefs build() => NotificationPrefs(
-        beforeMatch: _prefs.getBool(_kBefore) ?? false,
-        matchStart: _prefs.getBool(_kStart) ?? false,
-      );
+  NotificationPrefs build() {
+    final savedGames = _prefs.getStringList(_kGames);
+    return NotificationPrefs(
+      beforeMatch: _prefs.getBool(_kBefore) ?? false,
+      matchStart: _prefs.getBool(_kStart) ?? false,
+      games: savedGames == null ? {...Game.values} : savedGames.map(Game.fromId).whereType<Game>().toSet(),
+    );
+  }
 
   /// Sonuç: true = istenen duruma geçildi; false = izin verilmedi.
-  Future<bool> setBeforeMatch(bool enabled) =>
-      _set(enabled, NotificationTopics.beforeMatch, _kBefore, (p) => p.copyWith(beforeMatch: enabled));
+  Future<bool> setBeforeMatch(bool enabled) => _apply(state.copyWith(beforeMatch: enabled), askPermission: enabled);
 
-  Future<bool> setMatchStart(bool enabled) =>
-      _set(enabled, NotificationTopics.matchStart, _kStart, (p) => p.copyWith(matchStart: enabled));
+  Future<bool> setMatchStart(bool enabled) => _apply(state.copyWith(matchStart: enabled), askPermission: enabled);
 
-  Future<bool> _set(
-    bool enabled,
-    String topic,
-    String key,
-    NotificationPrefs Function(NotificationPrefs) apply,
-  ) async {
-    if (enabled && !await _service.requestPermission()) return false;
-    await _service.setSubscribed(topic, enabled);
-    await _prefs.setBool(key, enabled);
-    state = apply(state);
+  Future<bool> setGame(Game game, bool enabled) {
+    final games = {...state.games};
+    enabled ? games.add(game) : games.remove(game);
+    return _apply(state.copyWith(games: games), askPermission: false);
+  }
+
+  Future<bool> _apply(NotificationPrefs next, {required bool askPermission}) async {
+    if (askPermission && !await _service.requestPermission()) return false;
+
+    final before = state.topics;
+    final after = next.topics;
+    for (final t in after.difference(before)) {
+      await _service.setSubscribed(t, true);
+    }
+    for (final t in before.difference(after)) {
+      await _service.setSubscribed(t, false);
+    }
+
+    await _prefs.setBool(_kBefore, next.beforeMatch);
+    await _prefs.setBool(_kStart, next.matchStart);
+    await _prefs.setStringList(_kGames, [for (final g in next.games) g.id]);
+    state = next;
     return true;
   }
 }

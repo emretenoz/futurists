@@ -3,16 +3,23 @@
  * fonksiyon. Gönderme işi index.ts'te (Firebase Cloud Messaging).
  *
  * Konu adları uygulamadaki NotificationTopics ile AYNI olmalı
- * (lib/features/settings/notifications.dart).
+ * (lib/features/settings/notifications.dart): "<tür>-<oyun>",
+ * ör. "mac-oncesi-valorant".
  */
+import { squadLabel } from './squads';
 
 export const TOPICS = {
   pre: 'mac-oncesi',
   start: 'mac-basladi',
 } as const;
 
+export const topicFor = (kind: keyof typeof TOPICS, game: string): string => `${TOPICS[kind]}-${game}`;
+
 export interface OpenMatch {
   id: string;
+  game: string;
+  /** Battle royale: rakip yok, bildirimde turnuva adı kullanılır. */
+  battleRoyale?: boolean;
   opponent: string;
   tournament: string;
   startTime: Date;
@@ -40,16 +47,17 @@ export function dueNotifications(matches: OpenMatch[], now: Date): DueNotificati
   for (const m of matches) {
     if (m.status === 'finished') continue;
     const minutesToStart = (m.startTime.getTime() - now.getTime()) / 60000;
-    const vs = `FUT – ${m.opponent}`;
+    const label = squadLabel(m.game);
+    const what = m.battleRoyale ? `FUT ${label} · ${m.tournament}` : `FUT – ${m.opponent} · ${m.tournament}`;
 
     // Başlama saati geldi (ya da Liquipedia "canlı" diyor).
     if (!m.notifiedStart && minutesToStart <= 0 && minutesToStart >= -START_GRACE_MIN) {
       out.push({
         matchId: m.id,
         kind: 'start',
-        topic: TOPICS.start,
-        title: 'Maç başlıyor',
-        body: `${vs} · ${m.tournament}`,
+        topic: topicFor('start', m.game),
+        title: m.battleRoyale ? `${label} turnuvası başlıyor` : `${label} maçı başlıyor`,
+        body: what,
         // Öncesi bildirimi kaçtıysa artık gönderilmesin.
         markFields: { notifiedStart: true, notifiedPre: true },
       });
@@ -62,9 +70,9 @@ export function dueNotifications(matches: OpenMatch[], now: Date): DueNotificati
       out.push({
         matchId: m.id,
         kind: 'pre',
-        topic: TOPICS.pre,
-        title: 'FUT maçı yaklaşıyor',
-        body: `${vs} · ${mins} dk sonra · ${m.tournament}`,
+        topic: topicFor('pre', m.game),
+        title: `${label}: ${mins} dk sonra`,
+        body: what,
         markFields: { notifiedPre: true },
       });
     }

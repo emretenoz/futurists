@@ -1,15 +1,15 @@
 # FUT Fan
 
-FUT Esports (Valorant) için **gayriresmi, ücretsiz ve açık kaynak** bir fan uygulaması.
+FUT Esports'un tüm kadroları (Valorant, CS2, MLBB, Rocket League, Fortnite, Brawl Stars, PUBG Mobile, EA FC) için **gayriresmi, ücretsiz ve açık kaynak** bir fan uygulaması.
 Maç takvimi (Türkiye saatiyle), canlı ve son skorlar (harita bazında), maç geçmişi, kadro ve talent profilleri.
 
-> *An unofficial, free and open-source fan app for the Turkish Valorant team FUT Esports. Not affiliated with FUT Esports. Match data from Liquipedia, licensed under CC-BY-SA 3.0.*
+> *An unofficial, free and open-source fan app for the Turkish esports club FUT Esports. Not affiliated with FUT Esports. Match data from Liquipedia, licensed under CC-BY-SA 3.0.*
 
 ## Gayriresmi
 Bu uygulama **FUT Esports ile bağlantılı değildir**, kulüp tarafından onaylanmamış ya da desteklenmemiştir. Resmi logo ve marka varlıkları kullanılmaz. Uygulamada adı geçen takım ve marka adları sahiplerine aittir.
 
 ## Veri kaynağı ve lisanslar
-- Maç ve kadro verileri [Liquipedia](https://liquipedia.net/valorant/)'dan gelir ve **[CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)** ile lisanslıdır. Veriler, Liquipedia'nın [API kullanım koşullarına](https://liquipedia.net/api-terms-of-use) uygun şekilde, bir backend üzerinden önbelleğe alınarak çekilir.
+- Maç ve kadro verileri [Liquipedia](https://liquipedia.net/)'dan gelir ve **[CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)** ile lisanslıdır. Veriler, Liquipedia'nın [API kullanım koşullarına](https://liquipedia.net/api-terms-of-use) uygun şekilde, bir backend üzerinden önbelleğe alınarak çekilir.
 - Kaynak kod: [MIT](LICENSE).
 - Yazı tipi: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)).
 
