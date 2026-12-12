@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/date_format.dart';
 import '../../core/widgets/async_list_view.dart';
 import '../../core/widgets/match_widgets.dart';
@@ -87,12 +88,71 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   .where((m) => year == null || _yearOf(m) == year)
                   .toList(),
               builder: (_, matches) => [
-                const Divider(),
+                RecordSummary(matches: matches),
                 for (final m in matches) MatchRow(match: m, showMaps: true, showGame: game == null),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Filtrelenmiş maçların özeti: "12 G – 5 M · %71".
+/// Battle royale turnuvaları ayrı sayılır: "3 turnuva · en iyi 2."
+class RecordSummary extends StatelessWidget {
+  const RecordSummary({super.key, required this.matches});
+
+  final List<Match> matches;
+
+  @override
+  Widget build(BuildContext context) {
+    final versus = matches.where((m) => !m.isBattleRoyale).toList();
+    final wins = versus.where((m) => m.futWon).length;
+    final losses = versus.length - wins;
+    final br = matches.where((m) => m.isBattleRoyale).toList();
+    final placements = br.map((m) => m.br?.placement).whereType<int>().toList()..sort();
+
+    final label = archivo(size: 12, weight: 600, color: AppColors.chalkDim);
+    final big = jerseyNumeral(34);
+
+    Widget stat(String value, String caption, {Color? color}) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(value, style: color == null ? big : jerseyNumeral(34, color: color)),
+            const SizedBox(height: 4),
+            Text(caption, style: label),
+          ],
+        );
+
+    return Semantics(
+      label: [
+        if (versus.isNotEmpty) '$wins galibiyet, $losses mağlubiyet',
+        if (br.isNotEmpty) '${br.length} turnuva',
+      ].join(', '),
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        decoration: const BoxDecoration(
+          color: AppColors.panel,
+          border: Border(bottom: BorderSide(color: AppColors.hairline)),
+        ),
+        child: Wrap(
+          spacing: 28,
+          runSpacing: 12,
+          children: [
+            if (versus.isNotEmpty) ...[
+              stat('$wins', 'GALİBİYET', color: AppColors.red),
+              stat('$losses', 'MAĞLUBİYET'),
+              stat('%${(wins * 100 / versus.length).round()}', 'KAZANMA'),
+            ],
+            if (br.isNotEmpty) ...[
+              stat('${br.length}', 'TURNUVA'),
+              if (placements.isNotEmpty) stat('${placements.first}.', 'EN İYİ SIRA'),
+            ],
+          ],
+        ),
       ),
     );
   }
