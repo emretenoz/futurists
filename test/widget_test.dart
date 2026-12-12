@@ -1,30 +1,32 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:futuristapp/main.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUpAll(() => initializeDateFormatting('tr_TR'));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('Alt menü 5 sekmeyi gösterir ve sekmeler arası geçiş çalışır', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FutFanApp()));
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    for (final label in ['Takvim', 'Skorlar', 'Geçmiş', 'Kadro', 'Ayarlar']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Maç Takvimi'), findsOneWidget);
+    expect(find.text('Örnek Takım A'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('Kadro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oyuncu1'), findsOneWidget);
+
+    // Profil sayfasına git
+    await tester.tap(find.text('Oyuncu1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sosyal Medya'), findsOneWidget);
+
+    await tester.tap(find.text('Skorlar'));
+    await tester.pumpAndSettle();
+    expect(find.text('CANLI'), findsOneWidget);
   });
 }
