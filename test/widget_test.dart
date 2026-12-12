@@ -13,20 +13,27 @@ void main() {
     for (final label in ['Takvim', 'Skorlar', 'Geçmiş', 'Kadro', 'Ayarlar']) {
       expect(find.text(label), findsOneWidget);
     }
-    expect(find.text('Maç Takvimi'), findsOneWidget);
-    expect(find.text('Örnek Takım A'), findsOneWidget);
+    expect(find.text('TAKVİM'), findsOneWidget);
+    expect(find.text('FUT  –  ÖRNEK TAKIM A'), findsOneWidget);
 
     await tester.tap(find.text('Kadro'));
     await tester.pumpAndSettle();
-    expect(find.text('Oyuncu1'), findsOneWidget);
+    expect(find.text('OYUNCU1'), findsOneWidget);
 
     // Profil sayfasına git
-    await tester.tap(find.text('Oyuncu1'));
+    await tester.tap(find.text('OYUNCU1'));
     await tester.pumpAndSettle();
-    expect(find.text('Sosyal Medya'), findsOneWidget);
+    expect(find.text('SOSYAL MEDYA'), findsOneWidget);
 
+    // Skorlar'daki CANLI noktası sürekli yanıp söndüğü için ekran hiç
+    // "durmaz"; pumpAndSettle yerine belirli süre ilerletiyoruz.
     await tester.tap(find.text('Skorlar'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('CANLI'), findsOneWidget);
+
+    await tester.tap(find.text('Ayarlar'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('BİLDİRİMLER'), findsOneWidget);
   });
 }

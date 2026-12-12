@@ -1,20 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+import '../date_format.dart';
+
 /// Bir FutureProvider'dan gelen listeyi gösterir ve
 /// yükleniyor / hata / boş durumlarını tek yerde ele alır.
 /// Aşağı çekince (pull-to-refresh) veriyi yeniler.
+///
+/// [builder] listeyi alır ve ekranda alt alta dizilecek widget'ları döndürür
+/// (ör. önce kırmızı panel, sonra satırlar).
 class AsyncListView<T> extends ConsumerWidget {
   const AsyncListView({
     super.key,
     required this.provider,
-    required this.itemBuilder,
+    required this.builder,
     required this.emptyText,
     this.filter,
   });
 
   final FutureProvider<List<T>> provider;
-  final Widget Function(BuildContext context, T item) itemBuilder;
+  final List<Widget> Function(BuildContext context, List<T> items) builder;
   final String emptyText;
 
   /// İsteğe bağlı: listeyi ekranda süzmek için (ör. Geçmiş filtreleri).
@@ -26,10 +32,11 @@ class AsyncListView<T> extends ConsumerWidget {
 
     final Widget child = switch (async) {
       AsyncValue(:final value?) => _buildList(context, filter?.call(value) ?? value),
-      AsyncValue(:final error?) => _Message(
-          icon: Icons.error_outline,
-          text: 'Veriler yüklenemedi.\n$error',
-          action: TextButton(
+      AsyncValue(:final error?) => StateMessage(
+          icon: Icons.cloud_off_outlined,
+          title: 'Veriler yüklenemedi',
+          detail: 'Bağlantını kontrol edip tekrar dene.\n($error)',
+          action: OutlinedButton(
             onPressed: () => ref.invalidate(provider),
             child: const Text('Tekrar dene'),
           ),
@@ -38,6 +45,8 @@ class AsyncListView<T> extends ConsumerWidget {
     };
 
     return RefreshIndicator(
+      color: AppColors.red,
+      backgroundColor: AppColors.panel,
       onRefresh: () => ref.refresh(provider.future),
       child: child,
     );
@@ -45,35 +54,42 @@ class AsyncListView<T> extends ConsumerWidget {
 
   Widget _buildList(BuildContext context, List<T> items) {
     if (items.isEmpty) {
-      return _Message(icon: Icons.inbox_outlined, text: emptyText);
+      return StateMessage(icon: Icons.event_busy_outlined, title: emptyText);
     }
-    return ListView.separated(
-      padding: const EdgeInsets.all(12),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, i) => itemBuilder(context, items[i]),
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: builder(context, items),
     );
   }
 }
 
-/// Ortalanmış ikon + mesaj. ListView içinde, böylece boş ekranda da
-/// aşağı çekip yenileme çalışır.
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.text, this.action});
+/// Boş / hata durumları için ortalanmış mesaj. ListView içinde,
+/// böylece boş ekranda da aşağı çekip yenileme çalışır.
+class StateMessage extends StatelessWidget {
+  const StateMessage({super.key, required this.icon, required this.title, this.detail, this.action});
 
   final IconData icon;
-  final String text;
+  final String title;
+  final String? detail;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
       children: [
         const SizedBox(height: 120),
-        Icon(icon, size: 48, color: Theme.of(context).colorScheme.outline),
-        const SizedBox(height: 12),
-        Text(text, textAlign: TextAlign.center),
-        if (action != null) Center(child: action),
+        Icon(icon, size: 40, color: AppColors.chalkDim),
+        const SizedBox(height: 16),
+        Text(trUpper(title), textAlign: TextAlign.center, style: condensedCaps(20)),
+        if (detail != null) ...[
+          const SizedBox(height: 8),
+          Text(detail!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+        ],
+        if (action != null) ...[
+          const SizedBox(height: 16),
+          Center(child: action),
+        ],
       ],
     );
   }

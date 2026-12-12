@@ -18,6 +18,22 @@ String formatTime(DateTime utc) => DateFormat('HH:mm', 'tr_TR').format(toTurkeyT
 String formatShortDate(DateTime utc) =>
     DateFormat('d MMM y', 'tr_TR').format(toTurkeyTime(utc));
 
+/// "Bugün", "Yarın" ya da "13 Aralık Cumartesi" (Türkiye saatine göre).
+String formatRelativeDay(DateTime utc) {
+  final day = toTurkeyTime(utc);
+  final today = toTurkeyTime(DateTime.now().toUtc());
+  final diffDays = DateTime(day.year, day.month, day.day)
+      .difference(DateTime(today.year, today.month, today.day))
+      .inDays;
+  if (diffDays == 0) return 'Bugün · ${formatDay(utc)}';
+  if (diffDays == 1) return 'Yarın · ${formatDay(utc)}';
+  return formatDay(utc);
+}
+
+/// "13 Ara Cmt" — liste satırları için kısa gün.
+String formatCompactDay(DateTime utc) =>
+    DateFormat('d MMM EEE', 'tr_TR').format(toTurkeyTime(utc));
+
 /// Maça kalan süre: "2 gün 3 sa", "45 dk" gibi.
 String formatCountdown(DateTime utc) {
   final diff = utc.difference(DateTime.now().toUtc());
@@ -26,3 +42,7 @@ String formatCountdown(DateTime utc) {
   if (diff.inHours > 0) return '${diff.inHours} sa ${diff.inMinutes % 60} dk';
   return '${diff.inMinutes} dk';
 }
+
+/// Türkçe'ye uygun büyük harf: "i" → "İ", "ı" → "I".
+/// (Dart'ın toUpperCase() metodu "Bildirimler"i "BILDIRIMLER" yapar.)
+String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/date_format.dart';
 import '../../core/widgets/async_list_view.dart';
-import '../../core/widgets/match_card.dart';
+import '../../core/widgets/match_widgets.dart';
 import '../../data/models/match.dart';
 import '../../data/providers.dart';
 
@@ -32,11 +32,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final years = all.map(_yearOf).toSet().toList()..sort((a, b) => b.compareTo(a));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Maç Geçmişi')),
+      appBar: AppBar(title: const Text('GEÇMİŞ')),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Row(
               children: [
                 Expanded(
@@ -72,12 +72,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           Expanded(
             child: AsyncListView<Match>(
               provider: matchHistoryProvider,
-              emptyText: 'Bu filtreye uyan maç yok.',
+              emptyText: 'Bu filtreye uyan maç yok',
               filter: (items) => items
                   .where((m) => _tournament == null || m.tournament == _tournament)
                   .where((m) => _year == null || _yearOf(m) == _year)
                   .toList(),
-              itemBuilder: (_, match) => MatchCard(match: match, showMaps: true),
+              builder: (_, matches) => [
+                const Divider(),
+                for (final m in matches) MatchRow(match: m, showMaps: true),
+              ],
             ),
           ),
         ],

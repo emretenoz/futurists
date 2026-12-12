@@ -2,8 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/theme.dart';
+import '../../core/date_format.dart';
+import '../../core/widgets/async_list_view.dart';
+import '../../core/widgets/match_widgets.dart';
 import '../../data/models/person.dart';
 import '../../data/providers.dart';
+import 'roster_screen.dart';
 
 /// Oyuncu / koç / talent profil sayfası.
 class PersonProfileScreen extends ConsumerWidget {
@@ -16,12 +21,16 @@ class PersonProfileScreen extends ConsumerWidget {
     final person = ref.watch(personProvider(id));
 
     return Scaffold(
-      appBar: AppBar(title: Text(person.value?.nickname ?? 'Profil')),
+      appBar: AppBar(),
       body: switch (person) {
         AsyncValue(:final value?) => _Profile(person: value),
-        AsyncValue(:final error?) => Center(child: Text('Profil yüklenemedi.\n$error')),
+        AsyncValue(:final error?) => StateMessage(
+            icon: Icons.cloud_off_outlined,
+            title: 'Profil yüklenemedi',
+            detail: '$error',
+          ),
         AsyncValue(isLoading: true) => const Center(child: CircularProgressIndicator()),
-        _ => const Center(child: Text('Kişi bulunamadı.')),
+        _ => const StateMessage(icon: Icons.person_off_outlined, title: 'Kişi bulunamadı'),
       },
     );
   }
@@ -34,7 +43,7 @@ class _Profile extends StatelessWidget {
 
   static const _roleLabels = {
     PersonRole.player: 'Oyuncu',
-    PersonRole.coach: 'Teknik Ekip',
+    PersonRole.coach: 'Teknik ekip',
     PersonRole.talent: 'Talent',
   };
 
@@ -49,39 +58,53 @@ class _Profile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(bottom: 32),
       children: [
-        // Yer tutucu avatar (gerçek fotoğraf kullanmıyoruz).
-        Center(
-          child: CircleAvatar(
-            radius: 48,
-            child: Text(person.nickname.characters.first, style: const TextStyle(fontSize: 36)),
+        // Başlık: forma sırtındaki isim baskısı gibi.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(trUpper(person.nickname), style: jerseyNumeral(56)),
+                    if (person.realName != null) ...[
+                      const SizedBox(height: 8),
+                      Text(person.realName!, style: archivo(size: 16, weight: 500)),
+                    ],
+                  ],
+                ),
+              ),
+              PersonMark(person: person, size: 72),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
-        Center(child: Text(person.nickname, style: theme.textTheme.headlineSmall)),
-        if (person.realName != null) Center(child: Text(person.realName!)),
-        const SizedBox(height: 16),
         _InfoRow(label: 'Rol', value: _roleLabels[person.role]!),
         if (person.position != null) _InfoRow(label: 'Görev', value: person.position!),
         if (person.country != null) _InfoRow(label: 'Ülke', value: person.country!),
-        if (person.bio != null) ...[
-          const SizedBox(height: 12),
-          Text(person.bio!),
-        ],
+        if (person.bio != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: Text(person.bio!, style: Theme.of(context).textTheme.bodyMedium),
+          ),
         if (person.socials.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          Text('Sosyal Medya', style: theme.textTheme.titleMedium),
+          const SectionHeader('Sosyal medya'),
           for (final s in person.socials)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.open_in_new),
-              title: Text(s.platform),
-              subtitle: Text(s.url),
-              onTap: () => _open(context, s.url),
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.hairline)),
+              ),
+              child: ListTile(
+                minTileHeight: 60,
+                title: Text(s.platform, style: archivo(size: 16, weight: 600)),
+                subtitle: Text(s.url, style: archivo(size: 12, color: AppColors.chalkDim)),
+                trailing: const Icon(Icons.open_in_new, size: 20),
+                onTap: () => _open(context, s.url),
+              ),
             ),
         ],
       ],
@@ -97,12 +120,18 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.hairline)),
+      ),
       child: Row(
         children: [
-          SizedBox(width: 80, child: Text(label, style: Theme.of(context).textTheme.labelLarge)),
-          Expanded(child: Text(value)),
+          SizedBox(
+            width: 90,
+            child: Text(label, style: archivo(size: 13, weight: 600, color: AppColors.chalkDim)),
+          ),
+          Expanded(child: Text(value, style: archivo(size: 15, weight: 500))),
         ],
       ),
     );

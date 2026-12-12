@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/router.dart';
+import 'app/theme.dart';
 
 Future<void> main() async {
   // Türkçe ay/gün adları ("Aralık", "Cumartesi") için tarih verisini yükle.
@@ -20,13 +21,9 @@ class FutFanApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'FUT Fan',
       debugShowCheckedModeBanner: false,
-      // Geçici koyu tema; asıl tasarım Aşama 2'de.
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.red,
-          brightness: Brightness.dark,
-        ),
-      ),
+      // Tek, koyu tema (bkz. app/theme.dart).
+      theme: buildAppTheme(),
+      themeMode: ThemeMode.dark,
       routerConfig: appRouter,
     );
   }

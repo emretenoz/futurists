@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+import '../../core/widgets/match_widgets.dart';
+
 /// Bildirim tercihleri. Şimdilik sadece bellekte tutuluyor (uygulama
 /// kapanınca sıfırlanır); Aşama 4'te kalıcı hale gelip FCM'e bağlanacak.
 class NotificationPrefs {
@@ -36,10 +39,10 @@ class SettingsScreen extends ConsumerWidget {
     final notifier = ref.read(notificationPrefsProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ayarlar')),
+      appBar: AppBar(title: const Text('AYARLAR')),
       body: ListView(
         children: [
-          const _Header('Bildirimler'),
+          const SectionHeader('Bildirimler'),
           SwitchListTile(
             title: const Text('Maçtan önce hatırlat'),
             subtitle: const Text('Maç başlamadan 15 dakika önce'),
@@ -51,11 +54,11 @@ class SettingsScreen extends ConsumerWidget {
             value: prefs.matchStart,
             onChanged: notifier.setMatchStart,
           ),
-          const _Header('Hakkında'),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('Gayriresmi fan uygulaması'),
-            subtitle: Text(
+          const SectionHeader('Hakkında'),
+          ListTile(
+            leading: const Icon(Icons.info_outline, color: AppColors.red),
+            title: Text('Gayriresmi fan uygulaması', style: archivo(size: 16, weight: 700)),
+            subtitle: const Text(
               'Bu uygulama FUT Esports ile bağlantılı değildir ve '
               'kulüp tarafından onaylanmamıştır.',
             ),
@@ -67,21 +70,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-      child: Text(text,
-          style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
     );
   }
 }
