@@ -42,7 +42,7 @@ flutter build apk --release --dart-define=USE_FIREBASE=true
 ### Mağaza kaydında dikkat
 - **Kimliğe bürünme politikası:** Açıklamanın başında açıkça yaz: *"FUT Esports'un resmi uygulaması değildir; kulüple bağlantısı yoktur."* Resmi logo, oyuncu fotoğrafı ya da kulübün görsellerini **kullanma**.
 - **Kaynak gösterme:** "Veriler Liquipedia'dan alınır (CC-BY-SA 3.0)."
-- **Gizlilik politikası (zorunlu):** Uygulama hesap açtırmaz, kişisel veri toplamaz; sadece bildirim için Firebase Cloud Messaging bir cihaz belirteci (token) kullanır. Kısa bir gizlilik politikası sayfası gerekir (GitHub Pages'te bir sayfa yeterli). İstersen metnini birlikte yazarız.
+- **Gizlilik politikası (zorunlu):** Metni `docs/gizlilik.md`. Yayınlamak için GitHub'da repo → **Settings → Pages → Build and deployment: Deploy from a branch → Branch: `main`, klasör: `/docs`** → Save. Birkaç dakika sonra adres: `https://emretenoz.github.io/futurists/gizlilik/` (Play Console'a bu adresi yaz; uygulamanın Ayarlar ekranında da bu bağlantı var).
 - **Veri güvenliği formu:** Kişisel veri toplanmıyor / paylaşılmıyor; FCM belirteci "Uygulama işlevselliği" amaçlı.
 - **İçerik derecelendirmesi** anketi ve **hedef kitle** (13+ önerilir).
 - **Görseller:** 512×512 ikon (`assets/icon/icon.png`'den), 1024×500 öne çıkan görsel, en az 2 telefon ekran görüntüsü.
@@ -53,5 +53,5 @@ flutter build apk --release --dart-define=USE_FIREBASE=true
 - [ ] Keystore oluşturuldu ve yedeklendi
 - [ ] key.properties dolduruldu (commit edilmedi)
 - [ ] versionCode artırıldı
-- [ ] Gizlilik politikası yayında
+- [ ] GitHub Pages açıldı, gizlilik politikası adresi açılıyor
 - [ ] Mağaza açıklamasında "gayriresmi" ve Liquipedia kaynak notu var

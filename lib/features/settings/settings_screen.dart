@@ -1,11 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../core/widgets/match_widgets.dart';
 import '../../data/models/game.dart';
 import 'notifications.dart';
+
+/// GitHub Pages'te yayınlanan gizlilik politikası (docs/gizlilik.md).
+const kPrivacyPolicyUrl = 'https://emretenoz.github.io/futurists/gizlilik/';
+
+Future<void> _openUrl(BuildContext context, String url) async {
+  final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bağlantı açılamadı.')));
+  }
+}
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -92,6 +103,13 @@ class SettingsScreen extends ConsumerWidget {
             leading: Icon(Icons.dataset_outlined),
             title: Text('Veri kaynağı'),
             subtitle: Text('Liquipedia (CC-BY-SA 3.0)'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Gizlilik politikası'),
+            subtitle: const Text('Kişisel veri toplanmaz'),
+            trailing: const Icon(Icons.open_in_new, size: 18, color: AppColors.chalkDim),
+            onTap: () => _openUrl(context, kPrivacyPolicyUrl),
           ),
         ],
       ),

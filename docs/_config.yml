@@ -1,0 +1,8 @@
+# GitHub Pages ayarları (Settings → Pages → Branch: main, klasör: /docs).
+# Sadece herkese açık sayfalar yayınlansın; geliştirici belgeleri hariç.
+title: FUT Fan (gayriresmi)
+lang: tr
+exclude:
+  - FIREBASE_KURULUM.md
+  - FIRESTORE_SEMA.md
+  - YAYIN_HAZIRLIGI.md
