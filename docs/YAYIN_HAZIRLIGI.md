@@ -18,6 +18,16 @@ Komut şifre ve birkaç bilgi (ad, şehir…) sorar; şifreyi bir şifre yöneti
 `android\key.properties.example` dosyasını `android\key.properties` olarak kopyala, şifreleri ve keystore yolunu yaz.
 Bu dosya `.gitignore`'da; **commit etme**. Dosya yoksa release derlemesi debug anahtarıyla imzalanır (Play Store kabul etmez).
 
+**"Keystore file ... not found" hatası** alırsan ve dosya yerindeyse, arka planda eski bir Gradle süreci çalışıyordur. Durdurup tekrar derle:
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'; cd android; .\gradlew.bat --stop; cd ..
+```
+
+**İmzayı kontrol:** Derlenen APK'nın yükleme anahtarıyla imzalandığını görmek için (`DN:` satırında keystore'a yazdığın ad çıkmalı):
+```powershell
+& "$env:LOCALAPPDATA\Android\sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs build\app\outputs\flutter-apk\app-release.apk
+```
+
 ## 3. Sürüm numarası
 `pubspec.yaml` → `version: 1.0.0+1`. `+` sonrası (versionCode) her yüklemede **artmalı**: `1.0.1+2` gibi.
 
@@ -50,8 +60,9 @@ flutter build apk --release --dart-define=USE_FIREBASE=true
 ## Kontrol listesi
 - [ ] Firebase kuruldu, gerçek veri geliyor (docs/FIREBASE_KURULUM.md)
 - [x] Bildirimler gerçek cihazda denendi
-- [ ] Keystore oluşturuldu ve yedeklendi
-- [ ] key.properties dolduruldu (commit edilmedi)
+- [x] Keystore oluşturuldu (`C:\Users\emret\keystores\futfan-upload.jks`)
+- [ ] Keystore bilgisayar dışına yedeklendi
+- [x] key.properties dolduruldu (commit edilmedi)
 - [ ] versionCode artırıldı
 - [x] GitHub Pages açıldı, gizlilik politikası adresi açılıyor
 - [ ] Mağaza açıklamasında "gayriresmi" ve Liquipedia kaynak notu var
