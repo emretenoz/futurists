@@ -43,6 +43,12 @@ String formatCountdown(DateTime utc) {
   return '${diff.inMinutes} dk';
 }
 
+/// Panelde kullanılan cümle: "45 dk kaldı" ya da saat geçtiyse
+/// "Başlaması bekleniyor" (veri henüz "canlı"ya dönmemiş olabilir).
+String formatTimeLeft(DateTime utc) => utc.isAfter(DateTime.now().toUtc())
+    ? '${formatCountdown(utc)} kaldı'
+    : 'Başlaması bekleniyor';
+
 /// Türkçe'ye uygun büyük harf: "i" → "İ", "ı" → "I".
 /// (Dart'ın toUpperCase() metodu "Bildirimler"i "BILDIRIMLER" yapar.)
 String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();

@@ -104,7 +104,7 @@ class HeadlineMatchPanel extends StatelessWidget {
     ),
     const SizedBox(height: 2),
     Text(
-      '${formatCountdown(match.startTime)} kaldı · TSİ',
+      '${formatTimeLeft(match.startTime)} · TSİ',
       style: archivo(size: 13, color: AppColors.onRedDim),
     ),
   ];

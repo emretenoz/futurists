@@ -25,12 +25,15 @@ class MatchDetailScreen extends ConsumerWidget {
       body: switch (match) {
         AsyncValue(:final value?) => _Detail(match: value),
         AsyncValue(:final error?) => StateMessage(
-            icon: Icons.cloud_off_outlined,
-            title: 'Maç yüklenemedi',
-            detail: '$error',
-          ),
+          icon: Icons.cloud_off_outlined,
+          title: 'Maç yüklenemedi',
+          detail: '$error',
+        ),
         AsyncValue(isLoading: true) => const SkeletonList(headline: true),
-        _ => const StateMessage(icon: Icons.event_busy_outlined, title: 'Maç bulunamadı'),
+        _ => const StateMessage(
+          icon: Icons.event_busy_outlined,
+          title: 'Maç bulunamadı',
+        ),
       },
     );
   }
@@ -42,24 +45,31 @@ class _Detail extends StatelessWidget {
   final Match match;
 
   String get _status => switch (match.status) {
-        MatchStatus.upcoming => 'Yaklaşan · ${formatCountdown(match.startTime)} kaldı',
-        MatchStatus.live => 'Canlı',
-        MatchStatus.finished when match.isBattleRoyale =>
-          match.br?.placement != null ? 'Bitti · ${match.br!.placement}. sıra' : 'Bitti',
-        MatchStatus.finished => match.futWon ? 'Bitti · Galibiyet' : 'Bitti · Mağlubiyet',
-      };
+    MatchStatus.upcoming => 'Yaklaşan · ${formatTimeLeft(match.startTime)}',
+    MatchStatus.live => 'Canlı',
+    MatchStatus.finished when match.isBattleRoyale =>
+      match.br?.placement != null
+          ? 'Bitti · ${match.br!.placement}. sıra'
+          : 'Bitti',
+    MatchStatus.finished =>
+      match.futWon ? 'Bitti · Galibiyet' : 'Bitti · Mağlubiyet',
+  };
 
   Future<void> _addToCalendar(BuildContext context) async {
     final title = match.isBattleRoyale
         ? '${match.game.futName} · ${match.tournament}'
         : '${match.game.futName} – ${match.opponent} (${match.game.label})';
-    final ok = await Add2Calendar.addEvent2Cal(Event(
-      title: title,
-      description: '${match.tournament}\nFUT Fan uygulamasından eklendi.',
-      startDate: match.startTime.toLocal(),
-      // Süre bilinmiyor; takvimde yer tutsun diye seri uzunluğuna göre tahmin.
-      endDate: match.startTime.toLocal().add(Duration(hours: match.isBattleRoyale ? 4 : match.bestOf.clamp(1, 5))),
-    ));
+    final ok = await Add2Calendar.addEvent2Cal(
+      Event(
+        title: title,
+        description: '${match.tournament}\nFUT Fan uygulamasından eklendi.',
+        startDate: match.startTime.toLocal(),
+        // Süre bilinmiyor; takvimde yer tutsun diye seri uzunluğuna göre tahmin.
+        endDate: match.startTime.toLocal().add(
+          Duration(hours: match.isBattleRoyale ? 4 : match.bestOf.clamp(1, 5)),
+        ),
+      ),
+    );
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Takvim uygulaması bulunamadı.')),
@@ -73,7 +83,8 @@ class _Detail extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         HeadlineMatchPanel(match: match, showGame: true, linkToDetail: false),
-        if (match.status == MatchStatus.upcoming)
+        if (match.status == MatchStatus.upcoming &&
+            match.startTime.isAfter(DateTime.now().toUtc()))
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: OutlinedButton.icon(
@@ -90,13 +101,19 @@ class _Detail extends StatelessWidget {
         const SizedBox(height: 8),
         InfoRow(label: 'Kadro', value: match.game.label),
         InfoRow(label: 'Turnuva', value: match.tournament),
-        if (!match.isBattleRoyale) InfoRow(label: 'Rakip', value: match.opponent),
+        if (!match.isBattleRoyale)
+          InfoRow(label: 'Rakip', value: match.opponent),
         InfoRow(label: 'Tarih', value: formatDay(match.startTime)),
-        InfoRow(label: 'Saat', value: '${formatTime(match.startTime)} (Türkiye saati)'),
+        InfoRow(
+          label: 'Saat',
+          value: '${formatTime(match.startTime)} (Türkiye saati)',
+        ),
         InfoRow(
           label: 'Format',
           value: match.isBattleRoyale
-              ? (match.br?.teamCount != null ? '${match.br!.teamCount} takım' : 'Battle royale')
+              ? (match.br?.teamCount != null
+                    ? '${match.br!.teamCount} takım'
+                    : 'Battle royale')
               : 'Bo${match.bestOf}',
         ),
         if (match.isBattleRoyale && match.br?.points != null)

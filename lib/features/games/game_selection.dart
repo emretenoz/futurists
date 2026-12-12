@@ -43,7 +43,11 @@ class _GameStripState extends ConsumerState<GameStrip> {
     // Seçili oyun ekranın dışındaysa açılışta görünür yap.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _selectedKey.currentContext;
-      if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0.5);
+      // Sekme arka planda (henüz yerleşmemiş) olabilir; o zaman kaydırma.
+      final box = ctx?.findRenderObject();
+      if (ctx != null && box is RenderBox && box.hasSize) {
+        Scrollable.ensureVisible(ctx, alignment: 0.5);
+      }
     });
   }
 

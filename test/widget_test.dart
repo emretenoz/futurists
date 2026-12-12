@@ -87,4 +87,18 @@ void main() {
     expect(find.text('Bo3'), findsWidgets);
     expect(find.text('Örnek Takım B'), findsOneWidget); // Rakip satırı
   });
+
+  testWidgets('Geçmiş ekranında galibiyet/mağlubiyet özeti', (tester) async {
+    SharedPreferences.setMockInitialValues({'selected_game': 'valorant'});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const FutFanApp(),
+    ));
+    appRouter.go('/gecmis');
+    await loadMock(tester);
+    expect(find.text('GALİBİYET'), findsOneWidget);
+    expect(find.text('MAĞLUBİYET'), findsOneWidget);
+    expect(find.text('KAZANMA'), findsOneWidget);
+  });
 }
